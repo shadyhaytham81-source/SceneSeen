@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from ..auth import current_user
 from ..deps import get_scan_service, get_store
 from ..schemas import Scan, ScanCreated, ScanInputKind, ScanResults, TagRequest, User
+from ..services.imaging import BadImage
 from ..services.scan_service import MAX_BYTES, ScanService
 from ..store import Store
 
@@ -29,7 +31,10 @@ async def create_scan(image: UploadFile = File(...), kind: ScanInputKind = Form(
         raise HTTPException(400, "empty image")
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "image too large")
-    return svc.process(data, kind, user)
+    try:
+        return await run_in_threadpool(svc.process, data, kind, user)
+    except BadImage as e:
+        raise HTTPException(415, str(e))
 
 
 @router.patch("/{scan_id}", response_model=Scan)

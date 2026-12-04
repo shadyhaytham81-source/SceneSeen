@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .database import Database
+from .database import Database, vector_text
 from .schemas import (Brand, Click, DetectedItem, Episode, ItemResults, MatchResult, Product, SavedItem, Scan, Show,
                       VerifiedItem)
 
@@ -59,7 +59,7 @@ class Store:
         found = [(r.item, m) for r in results for m in r.matches]
         self.matches.update({m.id: m for _, m in found})
         self.views += [(m.product.id, scan.id) for _, m in found]
-        self._save("scans", [_row(scan, frame_embedding=json.dumps([round(float(v), 6) for v in frame_vector]))])
+        self._save("scans", [_row(scan, frame_embedding=vector_text(frame_vector))])
         self._save("detected_items", [_row(r.item, scan_id=scan.id, position=n) for n, r in enumerate(results)])
         self._save_matches(results)
 

@@ -167,3 +167,169 @@ def test_shopify_rows_and_variants():
 def test_embedder_is_unit_length():
     v = Embedder().embed(b"x")
     assert v.shape == (512,) and abs(float(np.linalg.norm(v)) - 1) < 1e-5
+
+
+# ---------------------------------------------------------------- app-facing behaviour
+
+def test_redirect_still_works_when_the_match_is_gone(env):
+    client, store, brand, _ = env
+    _import(client, brand)
+    link = client.get(f"/scans/{_scan(client)}/results").json()["items"][0]["matches"][0]["link"]
+    store.matches.clear()                                                  # e.g. the server restarted
+    assert client.get(link, follow_redirects=False).headers["location"].startswith("https://shop/red")
+    assert client.get("/r/unknown", follow_redirects=False).status_code == 404
+    assert store.clicks[-1].match_id is None
+
+
+def test_unreadable_photo_is_rejected(env):
+    from functools import partial
+
+    from backend.services.imaging import normalise
+    client, store, *_ = env
+    svc = ScanService(store, preprocess=partial(normalise, long_side=1280))
+    app.dependency_overrides[deps.get_scan_service] = lambda: svc
+    assert client.post("/scans", files={"image": ("s.jpg", b"not an image")}).status_code == 415
+    assert store.scans == {}
+
+
+def test_photo_is_resized_and_loses_its_metadata():
+    import io
+
+    from PIL import Image
+
+    from backend.services.imaging import normalise
+    exif = Image.Exif()
+    exif[0x0112], exif[0x010F] = 6, "PhoneMaker"                           # rotated 90 degrees, camera brand
+    buf = io.BytesIO()
+    Image.new("RGB", (3000, 2000), "red").save(buf, "JPEG", exif=exif)
+    out = Image.open(io.BytesIO(normalise(buf.getvalue(), 1280)))
+    assert out.size == (853, 1280) and not out.getexif()
+
+
+def test_media_serves_catalogue_photos_only(tmp_path):
+    from types import SimpleNamespace
+
+    from backend.services.catalogue import Catalogue
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "a.jpg").write_bytes(b"x")
+    (tmp_path / "secret.jpg").write_bytes(b"x")
+    cat = Catalogue.__new__(Catalogue)
+    cat.index = SimpleNamespace(indices={"b": SimpleNamespace(brand_dir=tmp_path)})
+    assert cat.image_file("b", "a.jpg") and not cat.image_file("b", "../secret.jpg") and not cat.image_file("x", "a.jpg")
+
+
+# ---------------------------------------------------------------- ratings
+
+@pytest.fixture
+def rated(env, tmp_path):
+    import io
+
+    from PIL import Image
+
+    from backend.services.feedback import FeedbackLog
+    client, store, brand, _ = env
+    buf = io.BytesIO()
+    Image.new("RGB", (200, 100), "red").save(buf, "PNG")
+
+    class Same(Embedder):
+        def embed(self, image):
+            return super().embed(b"same")
+    log = FeedbackLog(tmp_path)
+    svc = ScanService(store, detector=OneDressDetector(), embedder=Same(), feedback=log)
+    app.dependency_overrides[deps.get_scan_service] = lambda: svc
+    app.dependency_overrides[deps.get_embedder] = lambda: svc.embedder
+    app.dependency_overrides[deps.get_feedback] = lambda: log
+    _import(client, brand)
+    sid = client.post("/scans", files={"image": ("s.png", buf.getvalue())}).json()["scan_id"]
+    r = client.get(f"/scans/{sid}/results").json()["items"][0]
+    return client, log, {"item_id": r["item"]["id"], "product_id": r["matches"][0]["product"]["id"]}
+
+
+def test_ratings_become_labels_and_the_last_tap_counts(rated):
+    from PIL import Image
+    client, log, pair = rated
+    for verdict in ("no", "yes"):
+        assert client.post("/feedback", json={**pair, "verdict": verdict}).status_code == 204
+    [label] = log.labels()
+    assert label.verdict.value == "yes" and label.product_id == pair["product_id"]
+    assert Image.open(label.crop).width < 200                              # only the garment is kept, not the photo
+    client.post("/feedback", json={**pair, "verdict": None})
+    assert log.labels() == []
+
+
+def test_only_real_suggestions_can_be_rated(rated):
+    client, log, pair = rated
+    assert client.post("/feedback", json={**pair, "product_id": "other", "verdict": "yes"}).status_code == 404
+    assert client.post("/feedback", json={**pair, "item_id": "0" * 32, "verdict": "yes"}).status_code == 404
+    assert client.post("/feedback", json={**pair, "item_id": "../../x", "verdict": "yes"}).status_code == 422
+    assert log.labels() == []
+
+
+def test_training_finds_a_real_pattern_and_ignores_noise():
+    from backend.train_matcher import cross_validate, is_better
+    rng = np.random.default_rng(1)
+    unit = lambda v: v / np.linalg.norm(v, axis=1, keepdims=True)
+    scans = np.repeat(np.arange(60), 5)
+    q = unit(rng.standard_normal((300, 512)))
+    p = unit(q + 1.2 * unit(rng.standard_normal((300, 512))))
+    x = q * p
+    part = x[:, :60].sum(1)                                                # viewers only care about some of the numbers
+    plain, learned, wins = cross_validate(x, (part > np.median(part)).astype(float), scans)
+    assert is_better(plain, learned, wins)
+    plain, learned, wins = cross_validate(x, rng.integers(0, 2, 300).astype(float), scans)
+    assert not is_better(plain, learned, wins)
+
+
+# ---- what a scan looks for (wardrobe.py)
+
+def _picked(*found, most=12):
+    from backend.services.wardrobe import pick
+
+    return [w.label for w, _, _ in pick(list(found), most)]
+
+
+def test_unsure_clothes_count_when_worn():
+    woman, blouse = ("woman", 0.6, [0.1, 0.1, 0.5, 1.0]), ("blouse", 0.25, [0.12, 0.4, 0.48, 1.0])
+    assert _picked(woman, blouse) == ["Blouse"]
+    assert _picked(blouse) == []                                    # nobody wears it: probably a cushion
+    assert _picked(woman, ("necklace", 0.3, [0.25, 0.35, 0.35, 0.4])) == []          # weak jewellery is mostly wrong
+
+
+def test_every_prominent_person_gets_a_garment():
+    a, b = ("man", 0.6, [0.0, 0.1, 0.4, 1.0]), ("woman", 0.6, [0.6, 0.1, 1.0, 1.0])
+    assert sorted(_picked(a, b, ("shirt", 0.5, [0.0, 0.4, 0.4, 1.0]), ("robe", 0.12, [0.6, 0.4, 1.0, 1.0]))) == ["Robe", "Shirt"]
+
+
+def test_one_garment_is_listed_once():
+    man = ("man", 0.8, [0.0, 0.0, 0.6, 1.0])
+    assert _picked(man, ("jacket", 0.5, [0.0, 0.2, 0.6, 0.8]), ("coat", 0.4, [0.0, 0.22, 0.6, 0.85])) == ["Jacket"]
+    assert _picked(man, ("jacket", 0.5, [0.0, 0.2, 0.6, 0.8]), ("shirt", 0.35, [0.2, 0.25, 0.4, 0.75])) == ["Jacket", "Shirt"]
+    assert _picked(man, ("shoes", 0.5, [0.1, 0.9, 0.2, 1.0]), ("shoes", 0.4, [0.25, 0.9, 0.35, 1.0])) == ["Shoes"]
+
+
+def test_search_uses_supabase_and_falls_back_to_local_files():
+    import httpx
+
+    from backend.schemas import Box, DetectedItem, Product
+    from backend.services.catalogue import Catalogue
+    from backend.store import Store
+
+    class Db:
+        down = False
+
+        def call(self, function, query, types, k):
+            if self.down:
+                raise httpx.ConnectError("no internet")
+            row = {"image_url": "https://x/a.jpg", "colour_from_photo": False, "similarity": 0.7}
+            return [{**row, "product_id": "blue", "colours": ["blue"], "score": 0.70},
+                    {**row, "product_id": "red", "colours": ["red"], "score": 0.68},
+                    {**row, "product_id": "added-later", "colours": [], "score": 0.60}]
+
+    cat = Catalogue(Store())
+    cat.store.products = {i: Product(id=i, brand_id="b", brand_name="B", title=i, category="dress", product_url="https://x") for i in ("blue", "red")}
+    cat.store.db, cat.index.indices = Db(), {}
+    dress = DetectedItem(category="dress", label="dress", confidence=0.5, box=Box(x=0, y=0, w=1, h=1), colour="red", colour_confidence=1)
+    found = cat.search(np.ones(512, np.float32), dress, 5)
+    assert [(p.id, p.image_url) for p, _ in found] == [("red", "https://x/a.jpg"), ("blue", "https://x/a.jpg")]
+    Db.down = True
+    assert cat.search(np.ones(512, np.float32), dress, 5) == []          # no local files here, but no crash either

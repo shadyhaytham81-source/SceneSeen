@@ -4,18 +4,25 @@ Writes are queued and sent in order by one thread, so a scan never waits for the
 """
 from __future__ import annotations
 
+import json
 import logging
 import queue
 import threading
 import time
 
 import httpx
+import numpy as np
 
 from .schemas import Role, User
 
 log = logging.getLogger("sceneseen.backend.database")
 PAGE = 1000                         # most rows Supabase returns per request
 USER_SECONDS = 60                   # how long a checked login is trusted, so a role change takes at most this long
+
+
+def vector_text(v: np.ndarray) -> str:
+    """A vector as Postgres reads it."""
+    return json.dumps([round(float(x), 6) for x in v])
 
 
 class Database:
@@ -28,15 +35,26 @@ class Database:
         threading.Thread(target=self._write_all, daemon=True).start()
 
     # ---- tables
-    def read(self, table: str, order: str = "id") -> list[dict]:
+    def read(self, table: str, order: str = "id", **where: str) -> list[dict]:
+        """Every row, or those that match, such as product_id="eq.5"."""
         rows: list[dict] = []
         while True:
-            r = self.http.get(f"/rest/v1/{table}", params={"select": "*", "order": order, "limit": PAGE, "offset": len(rows)})
+            r = self.http.get(f"/rest/v1/{table}", params={"select": "*", "order": order, "limit": PAGE, "offset": len(rows), **where})
             r.raise_for_status()
             page = r.json()
             rows += page
             if len(page) < PAGE:
                 return rows
+
+    def call(self, function: str, **args) -> list[dict]:
+        r = self.http.post(f"/rest/v1/rpc/{function}", json=args)
+        r.raise_for_status()
+        return r.json()
+
+    def delete(self, table: str, **where: str) -> None:
+        if not where:
+            raise ValueError("refusing to delete a whole table")
+        self.http.delete(f"/rest/v1/{table}", params=where).raise_for_status()
 
     def save(self, table: str, rows: list[dict], key: str = "id") -> None:
         """Insert or update, soon."""
@@ -51,13 +69,14 @@ class Database:
         while True:
             table, rows, key = self._queue.get()
             try:
-                self._write(table, rows, key)
+                self.write(table, rows, key)
             except Exception:
                 log.exception("%d rows could not be saved to '%s'", len(rows), table)
             finally:
                 self._queue.task_done()
 
-    def _write(self, table: str, rows: list[dict], key: str, tries: int = 3) -> None:
+    def write(self, table: str, rows: list[dict], key: str = "id", tries: int = 3) -> None:
+        """Insert or update now, and fail loudly."""
         for left in range(tries - 1, -1, -1):
             try:
                 r = self.http.post(f"/rest/v1/{table}", params={"on_conflict": key}, json=rows,

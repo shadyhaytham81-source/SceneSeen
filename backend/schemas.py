@@ -61,12 +61,20 @@ class Brand(BaseModel):
 class Product(BaseModel):
     id: str = Field(default_factory=new_id)
     brand_id: str
+    brand_name: str | None = None
     title: str
     category: str                        # from the product taxonomy
     price: float | None = None           # EGP
     product_url: str
     image_url: str | None = None
     colour: str | None = None
+
+
+class ProductDetail(BaseModel):
+    product: Product
+    images: list[str]
+    similar: list[Product]               # FR12
+    link: str                            # tracked redirect to the brand's page
 
 
 # ---------------------------------------------------------------- scans
@@ -94,6 +102,7 @@ class DetectedItem(BaseModel):
     category: str
     label: str | None = None             # what the viewer reads, e.g. "Black jacket"
     colour: str | None = None
+    colour_confidence: float = Field(1.0, exclude=True)      # how much colour may influence the ranking
     confidence: float
     box: Box
 
@@ -163,6 +172,18 @@ class VerifiedItem(VerifiedItemCreate):
     confirmed_by: str
     status: VerifiedStatus = VerifiedStatus.pending
     approved_by: str | None = None
+
+
+class Verdict(str, Enum):
+    yes = "yes"
+    mid = "mid"
+    no = "no"
+
+
+class FeedbackCreate(BaseModel):
+    item_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    product_id: str
+    verdict: Verdict | None              # None takes the rating back
 
 
 class Click(BaseModel):

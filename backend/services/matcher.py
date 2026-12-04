@@ -1,5 +1,7 @@
 """Matcher: detected item -> labelled products (FR6-FR8).
 
+services/catalogue.py replaces candidates() with the real catalogue search.
+
 The labelling rules are final: same category only, Exact only when an approved
 VerifiedItem exists for the scan's episode, nothing below the cutoff. The search itself is
 a brute-force cosine over the in-memory store; milestone 3 moves it into a pgvector query.
@@ -27,12 +29,12 @@ class Matcher:
     def find_similar(self, item: DetectedItem, vector: np.ndarray, episode_id: str | None = None) -> list[MatchResult]:
         exact_ids = self.store.approved_products(episode_id)
         kept = [(p, s) for p, s in self.candidates(item, vector) if s >= self.cutoff or p.id in exact_ids]
-        # confirmed products first, then by similarity
-        kept.sort(key=lambda t: (t[0].id not in exact_ids, -t[1]))
+        # confirmed products first; otherwise keep the order candidates() ranked them in
+        kept.sort(key=lambda t: t[0].id not in exact_ids)
         results = []
         for rank, (p, s) in enumerate(kept[: self.k], start=1):
             label = MatchLabel.exact if p.id in exact_ids else MatchLabel.similar
             m = MatchResult(rank=rank, similarity=round(s, 4), label=label, product=p, link="")
-            m.link = f"/r/{m.id}"
+            m.link = f"/r/{m.id}?product={p.id}"      # the product still opens if the match is no longer stored
             results.append(m)
         return results

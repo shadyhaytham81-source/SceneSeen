@@ -11,6 +11,9 @@ scene when the setting, light or people change. Everything runs locally: no paid
 
 Project status, results and next steps: **[PROJECT_STATUS.md](PROJECT_STATUS.md)**.
 
+**Working on the phone app?** Set up Python below, then follow the [app backend guide](backend/README.md): scanning, the
+shared database and how an app calls them.
+
 ## Setup (new machine)
 
 **Requirements:** Python **3.11** (tested; 3.12 should work), Git, about 3 GB free disk (dependencies ≈ 1.5 GB,
