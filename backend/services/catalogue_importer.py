@@ -46,8 +46,8 @@ class CatalogueImporter(ABC):
         return products, bad
 
     def index(self, products: list[Product]) -> int:
+        self.store.add_products(products)
         for p in products:
-            self.store.products[p.id] = p
             self.store.product_vectors[p.id] = self.embedder.embed((p.image_url or p.product_url).encode())
         return len(products)
 

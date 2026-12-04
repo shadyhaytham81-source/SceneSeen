@@ -1,20 +1,37 @@
-"""Who is calling. STUB: reads two headers instead of a Supabase Auth JWT.
+"""Who is calling. Scanning works without an account, so `current_user` may be None.
+
+With Supabase connected: the app sends the Supabase login as `Authorization: Bearer <token>`, and the role comes from
+the users table. Without it (tests, local work) two headers are simply believed:
 
     X-User-Id: <uuid>        X-User-Role: viewer | brand_partner | stylist | admin
     X-Brand-Id: <uuid>       (brand partners only)
-
-Milestone 3: verify the Supabase JWT (OAuth 2.0: email, Google, Apple) and read the role
-from the users table. Scanning works without an account, so `current_user` may be None.
 """
 from __future__ import annotations
 
 from fastapi import Depends, Header, HTTPException
 
+from .deps import get_store
 from .schemas import Role, User
+from .settings import settings
+from .store import Store
+
+
+def _supabase_user(store: Store, authorization: str | None) -> User | None:
+    if not authorization:
+        return None
+    if not store.db:
+        raise HTTPException(503, "accounts are unavailable right now")
+    user = store.db.user(authorization.removeprefix("Bearer "))
+    if user is None:
+        raise HTTPException(401, "please sign in again")
+    return user
 
 
 def current_user(x_user_id: str | None = Header(None), x_user_role: str | None = Header(None),
-                 x_brand_id: str | None = Header(None)) -> User | None:
+                 x_brand_id: str | None = Header(None), authorization: str | None = Header(None),
+                 store: Store = Depends(get_store)) -> User | None:
+    if settings.supabase_url:                          # never believe the headers on a real deployment, even if it is offline
+        return _supabase_user(store, authorization)
     if not x_user_id:
         return None
     try:

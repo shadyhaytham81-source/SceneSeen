@@ -22,7 +22,7 @@ def save_item(product_id: str, user: User = Depends(require_login), store: Store
     if product_id not in store.products:
         raise HTTPException(404, "unknown product")
     item = SavedItem(user_id=user.id, product_id=product_id)
-    store.saved.append(item)
+    store.add_saved(item)
     return item
 
 

@@ -92,6 +92,7 @@ class Box(BaseModel):
 class DetectedItem(BaseModel):
     id: str = Field(default_factory=new_id)
     category: str
+    label: str | None = None             # what the viewer reads, e.g. "Black jacket"
     colour: str | None = None
     confidence: float
     box: Box
@@ -166,7 +167,7 @@ class VerifiedItem(VerifiedItemCreate):
 
 class Click(BaseModel):
     id: str = Field(default_factory=new_id)
-    match_id: str
+    match_id: str | None = None          # None: opened from a saved item or a product page
     product_id: str
     user_id: str | None = None
     utm_source: str = "sceneseen"

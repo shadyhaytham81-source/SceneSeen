@@ -9,9 +9,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..schemas import DetectedItem, MatchLabel, MatchResult, Product
-from ..store import Store
-
-NO_MATCH = "no close match yet"
+from ..store import NO_MATCH, Store  # noqa: F401  (NO_MATCH is imported from here)
 
 
 class Matcher:
@@ -21,7 +19,7 @@ class Matcher:
     def candidates(self, item: DetectedItem, vector: np.ndarray, brand_id: str | None = None) -> list[tuple[Product, float]]:
         out = []
         for pid, p in self.store.products.items():
-            if p.category != item.category or (brand_id and p.brand_id != brand_id):
+            if p.category != item.category or pid not in self.store.product_vectors or (brand_id and p.brand_id != brand_id):
                 continue
             out.append((p, float(vector @ self.store.product_vectors[pid])))
         return sorted(out, key=lambda t: t[1], reverse=True)

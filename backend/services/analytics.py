@@ -1,4 +1,4 @@
-"""AnalyticsService (FR18-FR19): record views and clicks, report them per brand.
+"""AnalyticsService (FR18-FR19): record clicks, report views and clicks per brand.
 
 Reports are aggregated: no user ids leave this module (NFR12).
 """
@@ -15,11 +15,8 @@ class AnalyticsService:
     def __init__(self, store: Store):
         self.store = store
 
-    def record_view(self, product_id: str, scan_id: str) -> None:
-        self.store.views.append((product_id, scan_id))
-
     def record_click(self, click: Click) -> None:
-        self.store.clicks.append(click)
+        self.store.add_click(click)
 
     def report(self, brand_id: str, period_days: int = 30) -> BrandReport:
         since = now() - timedelta(days=period_days)

@@ -2,6 +2,10 @@
 
 Uses a fake detector and a fresh in-memory store per test; no models are downloaded.
 """
+import os
+
+os.environ["SUPABASE_URL"] = ""          # tests never touch the real database, whatever .env says
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient

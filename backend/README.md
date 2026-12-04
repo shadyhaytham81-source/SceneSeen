@@ -31,5 +31,15 @@ python -m pytest tests/test_backend_stubs.py
 | `Detector` | **stub** (finds nothing) | OWLv2 via `sceneseen.commercial.detector` |
 | `Embedder` | **stub** (hash vector) | OpenCLIP via `sceneseen.commercial.matching.ClipEncoder` |
 | `Recommender` | **stub** (popularity baseline) | model trained on the H&M dataset |
-| Auth (`X-User-Id` / `X-User-Role` headers) | **stub** | Supabase Auth JWT |
-| Store (`store.py`, in memory) | **stub** | Supabase; schema in `db/schema.sql` |
+| Accounts (`auth.py`) | real: checks Supabase logins | sign-in in the app |
+| Stored data (`store.py`) | real: in memory, saved to Supabase when connected | queries instead of memory once it grows |
+
+## Supabase (shared database)
+
+**To join:** copy `.env.example` to `.env` in the project folder, fill in the project URL (without `/rest/v1`) and a secret key, and start the backend. `/health` should say `"database": "connected"`.
+
+- **Keys:** the project owner adds you to the Supabase project or sends you a secret key privately. The key opens everything, so it never goes in Git, in the app or in a group chat. Give each person their own key, so that one can be revoked alone.
+- **It is one database for everybody.** Your test scans are saved next to everyone else's, and deleting a row deletes it for all. Tests (`pytest`) never touch it.
+- **The backend loads the data when it starts.** Restart it to see what others added, including shows and episodes added in the Supabase table editor.
+- **To change a table:** add a new file such as `db/002_add_something.sql`, tell the team, and run it once in the SQL editor. `db/schema.sql` has already been run; do not run it again.
+- **Without `.env`** everything works in memory, and is lost on restart.

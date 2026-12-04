@@ -11,7 +11,6 @@ import time
 
 from ..schemas import ItemResults, MatchLabel, Scan, ScanCreated, ScanInputKind, TagSource, User
 from ..store import Store
-from .analytics import AnalyticsService
 from .detector import Detector
 from .embedder import Embedder
 from .matcher import NO_MATCH, Matcher
@@ -34,7 +33,6 @@ class ScanService:
         self.embedder = embedder or Embedder()
         self.matcher = matcher or Matcher(store)
         self.recogniser = SceneRecogniser(store)
-        self.analytics = AnalyticsService(store)
 
     def process(self, image: bytes, kind: ScanInputKind, user: User | None) -> ScanCreated:
         t0 = time.perf_counter()
@@ -45,12 +43,11 @@ class ScanService:
         scan = Scan(user_id=user.id if user else None, input_kind=kind)
         if suggested:
             scan.episode_id, scan.tag_source = suggested.id, TagSource.suggested
-        self.store.scans[scan.id] = scan
-        self.store.scan_vectors[scan.id] = frame_vec
-        self.store.scan_results[scan.id] = self._match(scan, image)
+        results = self._match(scan, image)
 
         scan.processing_ms = int((time.perf_counter() - t0) * 1000)
-        log.info("scan %s: %d items in %d ms", scan.id, len(self.store.scan_results[scan.id]), scan.processing_ms)
+        self.store.add_scan(scan, frame_vec, results)
+        log.info("scan %s: %d items in %d ms", scan.id, len(results), scan.processing_ms)
         return ScanCreated(scan_id=scan.id, suggested_episode=suggested)
 
     def _match(self, scan: Scan, image: bytes) -> list[ItemResults]:
@@ -58,9 +55,6 @@ class ScanService:
         for item in self.detector.detect(image):
             vec = self.embedder.embed(image)          # STUB: milestone 3 embeds the item's crop, not the frame
             matches = self.matcher.find_similar(item, vec, scan.episode_id)
-            for m in matches:
-                self.store.matches[m.id] = m
-                self.analytics.record_view(m.product.id, scan.id)
             out.append(ItemResults(item=item, matches=matches, message=None if matches else NO_MATCH))
         return out
 
@@ -72,4 +66,5 @@ class ScanService:
             exact = self.store.approved_products(episode_id)
             for m in res.matches:
                 m.label = MatchLabel.exact if m.product.id in exact else MatchLabel.similar
+        self.store.update_scan(scan)
         return scan

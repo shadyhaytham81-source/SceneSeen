@@ -20,7 +20,7 @@ def confirm(body: VerifiedItemCreate, user: User = Depends(require_role(Role.sty
     if user.role == Role.brand_partner and product.brand_id != user.brand_id:
         raise HTTPException(403, "brands confirm their own products only")
     item = VerifiedItem(**body.model_dump(), confirmed_by=user.id)
-    store.verified[item.id] = item
+    store.put_verified(item)
     return item
 
 
@@ -30,4 +30,5 @@ def approve(item_id: str, user: User = Depends(require_role(Role.admin)), store:
     if not item:
         raise HTTPException(404, "unknown verified item")
     item.status, item.approved_by = VerifiedStatus.approved, user.id
+    store.put_verified(item)
     return item
