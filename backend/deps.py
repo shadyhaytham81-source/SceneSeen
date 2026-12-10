@@ -11,6 +11,7 @@ from .services.catalogue import Catalogue, CatalogueMatcher
 from .services.detector import Owlv2Detector
 from .services.embedder import ClipEmbedder, Embedder
 from .services.feedback import FeedbackLog
+from .services.shared_feedback import SharedFeedbackLog
 from .services.imaging import normalise
 from .services.recommender import Recommender
 from .services.scan_service import ScanService
@@ -28,7 +29,13 @@ def get_catalogue() -> Catalogue | None:
 
 
 @lru_cache
-def get_feedback() -> FeedbackLog:
+def get_feedback() -> FeedbackLog | SharedFeedbackLog:
+    """With Supabase: the team's shared crops, ratings and labels. Without: this computer's data/feedback/."""
+    if settings.supabase_url:
+        from .database import Database
+
+        return SharedFeedbackLog(Database(settings.supabase_url, settings.supabase_secret_key), settings.feedback_cache,
+                                 settings.contributor)
     return FeedbackLog(settings.feedback_dir)
 
 
@@ -37,8 +44,12 @@ def get_scan_service() -> ScanService:
     catalogue = get_catalogue()
     if catalogue is None:
         return ScanService(store)
+    from sceneseen.commercial.type_check import TypeCheck
+
+    embedder = ClipEmbedder()
+    catalogue.type_check = TypeCheck(embedder.encoder)
     return ScanService(
-        store, detector=Owlv2Detector(settings.max_items), embedder=ClipEmbedder(),
+        store, detector=Owlv2Detector(settings.max_items), embedder=embedder,
         matcher=CatalogueMatcher(store, catalogue, settings.match_cutoff, settings.matches_per_item),
         preprocess=partial(normalise, long_side=settings.image_long_side), feedback=get_feedback())
 

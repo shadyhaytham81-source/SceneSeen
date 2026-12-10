@@ -19,7 +19,10 @@ class Detector:
 
 class Owlv2Detector(Detector):
     def __init__(self, max_items: int = 12, device: str = "auto"):
+        from sceneseen.config import load_config
+
         self.max_items, self.device = max_items, device
+        self.garment_colour = load_config().catalogue.colour_reader == "garment"
 
     def load(self) -> None:
         self._model().load()
@@ -41,9 +44,14 @@ class Owlv2Detector(Detector):
         for wear, score, box in pick(found, self.max_items):
             colour = dominant_color(rgb, box) if wear.colour else None
             x1, y1, x2, y2 = (min(max(float(v), 0.0), 1.0) for v in box)
+            confidence = color_confidence(crop_fraction(im, box), colour)
+            if self.garment_colour and wear.colour:
+                from sceneseen.commercial.attributes import garment_colour
+
+                colour, confidence = garment_colour(rgb, [x1, y1, x2, y2])
             items.append(DetectedItem(
                 category=wear.category, label=f"{colour.capitalize()} {wear.label.lower()}" if colour else wear.label,
                 colour=colour, confidence=round(float(score), 4),
-                colour_confidence=color_confidence(crop_fraction(im, box), colour),
+                colour_confidence=confidence,
                 box=Box(x=x1, y=y1, w=x2 - x1, h=y2 - y1)))
         return items

@@ -117,6 +117,12 @@ class CatalogueConfig:
     color_near: float = 0.02
     color_different: float = -0.04
     color_different_multicolor: float = -0.01
+    type_bonus: float = 0.0              # 0: only the detected types are searched. Above 0: every type worn in the same
+                                         # place on the body, the detected types this much ahead (product_taxonomy slots)
+    colour_reader: str = "centre"        # centre: one colour must cover 55 % of the box centre | garment: the garment's
+                                         # own pixels, skin and background left out (attributes.garment_colour)
+    app_colour_scale: float = 1.0       # the viewer app multiplies the colour values by this (config/default.toml)
+    type_check: float = 0.0              # > 0: CLIP's probability of each type (type_check.py) × this is added too
 
 
 @dataclass(frozen=True)

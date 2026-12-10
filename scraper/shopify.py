@@ -84,6 +84,8 @@ class ShopifyScraper(BrandScraper):
 
             logger.debug("  Page %d → %d products", page, len(products))
             yield from products
+            if len(products) < 250:   # last page
+                break
             page += 1
             time.sleep(self._page_delay)
 

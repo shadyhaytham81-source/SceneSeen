@@ -42,6 +42,7 @@ class ProductInfo:
     colors: tuple[str, ...] = ()      # colour families, e.g. ("black",) or ("green", "pink")
     patterned: bool = False           # striped / plaid / printed …
     type_source: str = ""             # "product_type" | "name" | ""
+    kids: bool = False                # kids' clothes: never offered as matches (yet)
 
     @property
     def multicolor(self) -> bool:
@@ -88,6 +89,8 @@ class ProductTaxonomy:
                                      key=lambda kv: len(kv[0]), reverse=True)
         self.near_colors: dict[str, list[str]] = data.get("near_colors", {})
         self._patterns = [_phrase(w) for w in data.get("pattern_words", [])]
+        self._kids = [_phrase(w) for w in data.get("kids_words", [])]
+        self.slots: dict[str, list[str]] = data.get("slots", {})
 
     # ---- products
     def product_type_of(self, text: str) -> str | None:
@@ -131,7 +134,8 @@ class ProductTaxonomy:
                     colors.append(c)
         toks = _tokens(name)
         patterned = any(_find(toks, p) >= 0 for p in self._patterns)
-        return ProductInfo(t, self.types[t]["umbrella"] if t else None, tuple(colors), patterned, src if t else "")
+        kids = any(_find(_tokens(f"{name} {product_type}"), p) >= 0 for p in self._kids)
+        return ProductInfo(t, self.types[t]["umbrella"] if t else None, tuple(colors), patterned, src if t else "", kids)
 
     # ---- detections
     def detection_query(self, label: str, detection_type: str | None = None, color: str | None = None) -> DetectionQuery:
@@ -161,6 +165,18 @@ class ProductTaxonomy:
         strict, broad = tuple(spec.get("strict", [])), tuple(spec.get("broad", []))
         umbrella = self.types[strict[0]]["umbrella"] if strict else None
         return DetectionQuery(label, det, strict, broad, color, umbrella, tuple(notes))
+
+    def type_bonus(self, query: DetectionQuery, bonus: float) -> dict[str, float]:
+        """Product type -> score bonus: every type worn where the detected ones are, the detected types first.
+
+        The detected (strict) types get `bonus`, the broader ones half; the rest of the slot competes on looks alone."""
+        named = [*query.strict_types, *query.broad_types]
+        umbrellas = {self.types[t]["umbrella"] for t in named}
+        near = {u for us in self.slots.values() if umbrellas & set(us) for u in us} | umbrellas
+        out = {t: 0.0 for t in self.order if self.types[t]["umbrella"] in near}
+        out.update({t: bonus / 2 for t in query.broad_types})
+        out.update({t: bonus for t in query.strict_types})
+        return out
 
     # ---- colour signal
     def color_relation(self, detected: str | None, product: ProductInfo) -> str:

@@ -20,8 +20,6 @@ from typing import Any
 from urllib.parse import urlparse
 
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 logger = logging.getLogger(__name__)
 
@@ -77,30 +75,21 @@ CSV_FIELDS = [
 
 # ─────────────────────────── HTTP session ──────────────────────────
 
-def make_session(
-    retries: int = 4,
-    backoff: float = 1.5,
-    timeout: int = 20,
-) -> requests.Session:
-    """Shared session with retry / back-off logic."""
+def _stop_if_refused(resp: requests.Response, *args: Any, **kwargs: Any) -> None:
+    """End the whole run: asking again is what turns one refusal into a block. Run the scraper later to resume."""
+    if resp.status_code in (403, 429, 430, 503):
+        raise SystemExit(f"Stopped: {urlparse(resp.url).netloc} refused a request ({resp.status_code}).")
+
+
+def make_session(timeout: int = 20, user_agent: str | None = None) -> requests.Session:
+    """Shared session. It never retries, and stops the run at the first refusal."""
     session = requests.Session()
-    retry = Retry(
-        total=retries,
-        backoff_factor=backoff,
-        status_forcelist=[429, 500, 502, 503, 504],
-        allowed_methods=["GET"],
-        raise_on_status=False,
-    )
-    adapter = HTTPAdapter(max_retries=retry)
-    session.mount("https://", adapter)
-    session.mount("http://", adapter)
+    session.hooks["response"].append(_stop_if_refused)
     session.headers.update({
-        "User-Agent": (
-            "SceneSeen-Catalogue-Scraper/1.0 "
-            "(research project; contact: sceneseen@project.local)"
-        ),
         "Accept": "application/json, text/html, */*",
     })
+    if user_agent:
+        session.headers["User-Agent"] = user_agent
     session._default_timeout = timeout
     return session
 
@@ -117,6 +106,29 @@ def _url_to_filename(url: str, position: int = 0) -> str:
         digest = hashlib.md5(url.encode()).hexdigest()[:12]
         name = f"img_{digest}_{position}.jpg"
     return name
+
+
+_VALID_IMG_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+_CONTENT_EXT = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+}
+
+
+def _existing_image(dest: Path, filename: str) -> Path | None:
+    """Return an existing image file matching filename or its stem with a web-standard extension."""
+    filepath = dest / filename
+    if filepath.exists():
+        return filepath
+    stem = Path(filename).stem
+    for ext in _VALID_IMG_EXTS:
+        alt = dest / f"{stem}{ext}"
+        if alt.exists():
+            return alt
+    return None
 
 
 def download_images(
@@ -136,18 +148,22 @@ def download_images(
     saved: list[str] = []
     for i, url in enumerate(product.image_urls or []):
         filename = _url_to_filename(url, i)
-        filepath = dest / filename
-        rel_path = str(filepath)
-
-        if filepath.exists():
-            saved.append(rel_path)
+        existing = _existing_image(dest, filename)
+        if existing is not None:
+            saved.append(str(existing))
             continue
 
         try:
-            resp = session.get(url, timeout=session._default_timeout, stream=True)
+            # Shopify resizes to this width; full-size originals can be many MB.
+            resp = session.get(url, params={"width": 1200}, timeout=session._default_timeout, stream=True)
             resp.raise_for_status()
+            ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            ext = Path(filename).suffix.lower()
+            if ext not in _VALID_IMG_EXTS and ctype in _CONTENT_EXT:
+                filename = f"{Path(filename).stem}{_CONTENT_EXT[ctype]}"
+            filepath = dest / filename
             filepath.write_bytes(resp.content)
-            saved.append(rel_path)
+            saved.append(str(filepath))
             logger.debug("  ✓ image %s", filename)
         except Exception as exc:
             logger.warning("  ✗ image download failed for %s: %s", url, exc)
@@ -201,6 +217,7 @@ class BrandScraper(abc.ABC):
         limit: int | None = None,
         download_images_flag: bool = True,
         delay: float = 0.5,
+        user_agent: str | None = None,
     ) -> dict:
         """
         Main entry point.  Returns a summary dict.
@@ -228,7 +245,7 @@ class BrandScraper(abc.ABC):
                     pass
             logger.info("Resuming — %d products already in JSONL.", len(seen_ids))
 
-        session = make_session()
+        session = make_session(user_agent=user_agent)
 
         # ── fetch URL list ───────────────────────────────────────
         logger.info("[%s] Fetching product list…", self.brand_name)

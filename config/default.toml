@@ -97,8 +97,11 @@ context_min_margin = 0.15        # ... and this far ahead of the runner-up
 # Each folder below holds one sub-folder per brand, e.g. scraper/output/in_your_shoe/. Relative paths start at the
 # project root. Set SCENESEEN_CATALOGUE_DIR to use another location without editing this file (docs/MATCHING.md).
 dirs = ["scraper/output", "data/catalogues"]
-model = "ViT-B-32"               # same OpenCLIP model as Phase 1; changing it requires rebuilding the embeddings
-pretrained = "laion2b_s34b_b79k"
+# Marqo-FashionSigLIP (Apache-2.0, 768 numbers per image), trained on fashion product photos. On the labelled scans,
+# 2026-12-05, a right type + colour product in the top 3 went from 39 % (ViT-B-32 / laion2b) to 61 %.
+# Changing the model requires rebuilding the embeddings, and Supabase's vector size (backend/db/003_fashion_model.sql).
+model = "hf-hub:Marqo/marqo-fashionSigLIP"
+pretrained = ""                  # hf-hub models bring their own weights
 device = "auto"
 batch_size = 64
 top_k = 3                        # candidates shown per detected object
@@ -115,3 +118,8 @@ color_same = 0.04
 color_near = 0.02
 color_different = -0.04
 color_different_multicolor = -0.01
+# The viewer app (backend/) only. Measured on labelled scans at /label/scores (backend/eval_scans.py), 2026-12-05:
+# with ViT-B-32, garment colour ×2 was best. The fashion model already sees colour, and the light centre colour at ×1
+# was best with it (top 3 61 %, first result 32 %); garment colour ×2 dropped it to 46 % and 29 %.
+colour_reader = "centre"         # centre: one colour must cover 55 % of the box centre | garment: attributes.garment_colour
+app_colour_scale = 1.0           # the app multiplies the four colour values above by this

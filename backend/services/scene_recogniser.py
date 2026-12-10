@@ -21,6 +21,8 @@ class SceneRecogniser:
             scan = self.store.scans.get(sid)
             if not scan or not scan.episode_id or scan.flagged:
                 continue
+            if vec.shape != frame_vector.shape:          # saved with an earlier embedding model
+                continue
             sim = float(frame_vector @ vec)
             if sim >= best_sim:
                 best, best_sim = scan.episode_id, sim

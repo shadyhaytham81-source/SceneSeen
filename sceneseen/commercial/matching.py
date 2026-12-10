@@ -167,6 +167,28 @@ class ClipEncoder:
             out.append(e.cpu().numpy().astype(np.float32))
         return np.vstack(out) if out else np.zeros((0, 0), np.float32)
 
+    def embed_text(self, prompts: list[str]) -> np.ndarray:
+        """Unit text embeddings in the same space as the images (zero-shot type check, type_check.py)."""
+        import open_clip
+        import torch
+
+        self.load()
+        tok = open_clip.get_tokenizer(self.model_name)
+        with torch.no_grad():
+            e = self._model.encode_text(tok(prompts).to(self.device)).float()
+        return (e / e.norm(dim=-1, keepdim=True)).cpu().numpy().astype(np.float32)
+
+
+def _spread(files: list, cap: int) -> list[tuple[int, object]]:
+    """(position, file) of at most `cap` files, evenly spread over the list (0 = all). Shops group a product's
+    photos by colour, so the first few would often show one colour only."""
+    if not cap or len(files) <= cap:
+        return list(enumerate(files))
+    if cap == 1:
+        return [(0, files[0])]
+    picks = sorted({round(k * (len(files) - 1) / (cap - 1)) for k in range(cap)})
+    return [(i, files[i]) for i in picks]
+
 
 def crop_settings(cfg=None) -> dict:
     """Everything that decides what a garment-mode embedding looks like (recorded in the index meta)."""
@@ -203,6 +225,7 @@ class CatalogueIndex:
         self.meta: dict = {}
         self.load_error: str | None = None
         self._infos: list[ProductInfo] | None = None
+        self.max_photos: int | None = None          # photos per product; None: as recorded in the meta (0 = all)
 
     @property
     def letterbox(self) -> bool:
@@ -302,7 +325,7 @@ class CatalogueIndex:
                 continue
             cdn = p.get("image_urls") or []
             files = sorted((f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in VALID_EXTS), key=lambda f: f.name)
-            for i, f in enumerate(files):
+            for i, f in _spread(files, self.photo_cap()):
                 st = f.stat()
                 items.append(CatalogueItem(
                     brand=p.get("brand") or self.brand, product_id=str(p.get("product_id") or handle), handle=handle,
@@ -317,6 +340,10 @@ class CatalogueIndex:
                     image_filename=f.name, image_url=_cdn_url_for(f.name, cdn, i), brand_slug=self.brand_dir.name,
                     image_size=st.st_size, image_mtime_ns=st.st_mtime_ns))
         return items, products
+
+    def photo_cap(self) -> int:
+        """At most this many photos of each product are indexed (0 = all): --max-photos, else what the meta says."""
+        return int(self.max_photos if self.max_photos is not None else self.meta.get("max_photos") or 0)
 
     def staleness(self) -> dict:
         """Images added / changed / removed on disk since the embeddings were made (cheap: file stats only)."""
@@ -374,6 +401,24 @@ class CatalogueIndex:
         it.crop_color, share = dominant_color_share(np.asarray(crop), [0.0, 0.0, 1.0, 1.0])
         it.crop_color_share = round(share, 3)
         return letterbox(crop) if letterbox_ else crop
+
+    def recolour(self, encoder) -> int:
+        """Each garment crop's colour family, read by CLIP from its stored embedding (clip_colour.py); no image is
+        opened. Returns how many changed. `encoder` must be the model the embeddings were made with."""
+        from .clip_colour import ClipColour
+
+        if self.mode != "garment" or not self.load() or not len(self.items):
+            return 0
+        if (self.meta.get("model"), self.meta.get("pretrained")) != (encoder.model_name, encoder.pretrained):
+            raise ValueError(f"{self.brand}: embeddings were made with another model; rebuild them first")
+        changed = 0
+        for it, (colour, sure) in zip(self.items, ClipColour(encoder).read(self.embeddings)):
+            changed += colour != it.crop_color
+            it.crop_color, it.crop_color_share = colour, round(sure, 3)
+        self.meta.setdefault("crop", {})["colour_reader"] = "clip"
+        self._write()
+        self._infos = None
+        return changed
 
     # ---- building
     def build_or_update(self, model_name: str = DEFAULT_MODEL, pretrained: str = DEFAULT_PRETRAINED,
@@ -441,10 +486,16 @@ class CatalogueIndex:
             raise ValueError(f"No readable images found for brand '{self.brand}' in {self.brand_dir / 'images'}")
         self.embeddings = np.vstack(parts).astype(np.float32)
         self.items = keep_items + new_items
+        if self.mode == "garment" and hasattr(encoder, "embed_text"):        # test fakes keep the pixel colour
+            from .clip_colour import ClipColour
+
+            for it, (colour, sure) in zip(self.items, ClipColour(encoder).read(self.embeddings)):
+                it.crop_color, it.crop_color_share = colour, round(sure, 3)
         methods: dict[str, int] = {}
         for it in self.items:
             methods[it.crop_method or "full"] = methods.get(it.crop_method or "full", 0) + 1
-        self.meta = {"format": INDEX_FORMAT, "image_mode": self.mode, **meta, "dim": int(self.embeddings.shape[1]),
+        self.meta = {"format": INDEX_FORMAT, "image_mode": self.mode, **meta, "max_photos": self.photo_cap(),
+                     "dim": int(self.embeddings.shape[1]),
                      "images": len(self.items), "products": len({it.product_id for it in self.items}),
                      "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
         if cs:
@@ -596,7 +647,8 @@ class MultiBrandCatalogue:
     # ---- ranking (pure numpy; no model)
     def rank(self, query_vec, query: DetectionQuery | None, top_k: int = 3,
              brands: list[str] | None = None, color_weights: dict | None = None,
-             color_confidence: float = 1.0, aggregate: str = "max", image_colors: bool = True) -> dict:
+             color_confidence: float = 1.0, aggregate: str = "max", image_colors: bool = True,
+             type_bonus: dict[str, float] | None = None) -> dict:
         """Top-k products for one embedded crop.
 
         query_vec: one vector, or {(mode, letterbox): vector} when brands use different indexes.
@@ -610,6 +662,8 @@ class MultiBrandCatalogue:
         product's colour comes from its garment-crop pixels rather than its name.
         aggregate: "max" = a product scores as its closest image; "top2" = mean of its two closest.
         image_colors=False ignores garment-crop colours (products without a colour word stay "unknown").
+        type_bonus (ProductTaxonomy.type_bonus) replaces the strict/broad tiers: every type in it is searched at
+        once, and its bonus is added to the score.
         """
         tax = load_taxonomy()
         w = {"same": 0.04, "near": 0.02, "different": -0.04, "different_multicolor": -0.01, **(color_weights or {})}
@@ -619,6 +673,8 @@ class MultiBrandCatalogue:
             return {"candidates": [], "fallback": False, "pool": {"strict": 0, "broad": 0},
                     "note": "No product type in the catalogue corresponds to this kind of object."}
         tiers = [("strict", set(query.strict_types)), ("broad", set(query.broad_types))] if query else [("any", None)]
+        if query and type_bonus:
+            tiers = [("strict", set(type_bonus))]
         detected = query.color if query else None
         pools: dict[str, dict] = {}
         for tier, allowed in tiers:
@@ -626,8 +682,8 @@ class MultiBrandCatalogue:
             for idx in active:
                 vec = query_vec[(idx.mode, idx.letterbox)] if isinstance(query_vec, dict) else query_vec
                 infos = idx.infos()
-                rows = np.arange(len(idx.items)) if allowed is None else \
-                    np.array([i for i, inf in enumerate(infos) if inf.product_type in allowed], dtype=int)
+                rows = np.array([i for i, inf in enumerate(infos)
+                                 if not inf.kids and (allowed is None or inf.product_type in allowed)], dtype=int)
                 if not len(rows):
                     continue
                 sims = idx.embeddings[rows] @ vec
@@ -647,6 +703,8 @@ class MultiBrandCatalogue:
                 adj = {"same": w["same"], "near": w["near"], "unknown": 0.0,
                        "different": w["different_multicolor"] if inf.multicolor else w["different"]}[rel]
                 adj *= conf * (0.5 if src == "image" else 1.0)
+                if type_bonus:
+                    adj += type_bonus.get(inf.product_type, 0.0)
                 best[key] = (s, score + adj, it, inf, rel, src)
             pools[tier] = best
         out: list[ProductMatch] = []

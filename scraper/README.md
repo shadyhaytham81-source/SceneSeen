@@ -65,7 +65,7 @@ by `handle` under `images/`.
 - **JSONL is the source of truth** — append-only, one record per line. The CSV is always regenerated from the JSONL at the end of each run.
 - **`product_id` is the dedup key** — re-running or resuming after a crash is always safe; already-scraped IDs are read from the JSONL on startup and skipped.
 - **Images are idempotent** — if a file already exists on disk it is not re-downloaded.
-- **Retry logic is shared** — the HTTP session in `base.py` handles 429/5xx with exponential back-off automatically for all scrapers.
+- **No retries** — the scraper stops at the first refusal (403, 429, 430 or 503) so it can't cause a longer block. Run it again later to resume. See [SCRAPER.md](SCRAPER.md) for rate-limit troubleshooting and onboarding notes.
 
 ---
 
@@ -229,7 +229,7 @@ Everything else — HTTP retries, dedup, image downloading, JSONL appending, CSV
 | **Pagination** | Loops until an empty page is returned (Shopify); easily adapted for cursor/offset pagination |
 | **Deduplication** | `product_id` set loaded from JSONL at startup; duplicates are skipped silently |
 | **Resumability** | JSONL is append-only; re-running after a crash picks up from where it left off |
-| **HTTP retries** | 4 retries with 1.5× exponential back-off on 429/500/502/503/504 |
+| **HTTP retries** | None: the run stops at the first refusal (403, 429, 430, 503) |
 | **Image idempotency** | File-existence check before every download; no redundant requests |
 | **Failure isolation** | Per-product try/except; one bad product never aborts the run |
 | **Rate limiting** | Configurable `delay` between products; `page_delay` between catalogue pages |

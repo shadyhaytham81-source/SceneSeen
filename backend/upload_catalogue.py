@@ -20,7 +20,7 @@ def photo_rows(catalogue: Catalogue, slug: str) -> list[dict]:
     idx, rows = catalogue.index.indices[slug], []
     for it, info, vector in zip(idx.items, idx.infos(), idx.embeddings):
         from_photo = not info.colors and bool(it.crop_color) and it.crop_method in ("detector", "union")
-        if it.image_url:
+        if it.image_url and not info.kids:          # kids' clothes are not offered yet
             rows.append({"id": f"{slug}/{it.image_rel}", "product_id": catalogue.product_id(slug, it.product_id),
                          "image_url": it.image_url, "colours": [it.crop_color] if from_photo else list(info.colors),
                          "colour_from_photo": from_photo, "embedding": vector_text(vector)})

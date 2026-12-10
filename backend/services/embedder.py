@@ -11,7 +11,7 @@ import numpy as np
 
 from ..schemas import DetectedItem
 
-DIM = 512
+DIM = 768                                  # Marqo-FashionSigLIP; Supabase's vector columns match it
 
 
 class Embedder:

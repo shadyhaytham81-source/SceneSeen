@@ -40,6 +40,7 @@ class Catalogue:
         self.rows: dict[str, list[tuple[str, int]]] = {}         # product id -> [(brand slug, index row)]
         self.images: dict[str, list[str]] = {}
         self.weights = self._load_weights(weights_file)
+        self.type_check = None                                    # set by deps.py: CLIP's second opinion on types
         self._fill_store()
 
     def _load_weights(self, file: Path | None) -> np.ndarray | None:
@@ -64,6 +65,8 @@ class Catalogue:
                 continue
             self.store.brands[slug] = Brand(id=slug, name=idx.items[0].brand)
             for row, (it, info) in enumerate(zip(idx.items, idx.infos())):
+                if info.kids:                                                # not offered yet (see product_taxonomy.json)
+                    continue
                 pid = self.product_id(slug, it.product_id)
                 self.rows.setdefault(pid, []).append((slug, row))
                 photo = it.image_url or media_url(slug, it.image_rel)      # the brand's own website, when known
@@ -93,15 +96,23 @@ class Catalogue:
 
         q = load_taxonomy().detection_query(item.label or item.category, item.category, item.colour)
         c = self.cfg
+        bonus = load_taxonomy().type_bonus(q, c.type_bonus) if c.type_bonus > 0 or c.type_check > 0 else None
+        if bonus and c.type_check > 0 and self.type_check:
+            from sceneseen.commercial.type_check import combined_bonus
+
+            bonus = combined_bonus(bonus, self.type_check.probabilities(vector, list(bonus)), c.type_check)
         if self.weights is not None:
             vector = vector * self.weights
         colours = {"same": c.color_same, "near": c.color_near, "different": c.color_different,
                    "different_multicolor": c.color_different_multicolor}
-        rows = self._shared(shared_catalogue.search, vector, q, k, colours, item.colour_confidence)
+        colours = {k: v * c.app_colour_scale for k, v in colours.items()}
+        category = lambda pid: self.store.products[pid].category if pid in self.store.products else None
+        rows = self._shared(shared_catalogue.search, vector, q, k, colours, item.colour_confidence, bonus, category)
         if rows is not None:
             return [(self.store.products[r["product_id"]].model_copy(update={"image_url": r["image_url"]}), r["similarity"])
                     for r in rows if r["product_id"] in self.store.products]       # uploaded after we started: next restart
-        r = self.index.rank(vector, q, k, color_weights=colours, color_confidence=item.colour_confidence, aggregate=c.aggregate)
+        r = self.index.rank(vector, q, k, color_weights=colours, color_confidence=item.colour_confidence,
+                            aggregate=c.aggregate, type_bonus=bonus)
         out = []
         for m in r["candidates"]:
             p = self.store.products[self.product_id(m.brand_slug, m.product_id)]
@@ -140,7 +151,7 @@ class Catalogue:
             sims = idx.embeddings @ mean
             for row, info in enumerate(idx.infos()):
                 pid = self.product_id(slug, idx.items[row].product_id)
-                if pid != product_id and (info.product_type or "other") == product.category:
+                if pid != product_id and not info.kids and (info.product_type or "other") == product.category:
                     best[pid] = max(best.get(pid, -1.0), float(sims[row]))
         return [self.store.products[p] for p in sorted(best, key=lambda p: -best[p])[:k]]
 

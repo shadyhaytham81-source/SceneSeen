@@ -164,3 +164,12 @@ def test_api_catalogue_status_reports_missing_dataset(tmp_path, monkeypatch):
 
 def test_api_matches_unknown_video_is_404():
     assert TestClient(app).get("/api/videos/0123456789abcdef/commercial/matches").status_code == 404
+
+
+def test_photo_cap_spreads_over_all_photos():
+    from sceneseen.commercial.matching import _spread
+
+    assert [i for i, _ in _spread(list("abcdefghijk"), 5)] == [0, 2, 5, 8, 10]   # first and last colour both kept
+    assert [i for i, _ in _spread(list("abc"), 5)] == [0, 1, 2]
+    assert [i for i, _ in _spread(list("abc"), 0)] == [0, 1, 2]
+    assert [i for i, _ in _spread(list("abc"), 1)] == [0]

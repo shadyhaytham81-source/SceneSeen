@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import deps
-from .routes import brands, feedback, links, products, recommendations, scans, verified_items
+from .routes import brands, build, feedback, label, links, products, recommendations, scans, verified_items
 from .database import Database
 from .settings import settings
 from .store import store
@@ -56,6 +56,8 @@ async def lifespan(_: FastAPI):
     yield
     if store.db:
         store.db.flush()
+    if settings.use_models and hasattr(deps.get_feedback(), "flush"):
+        deps.get_feedback().flush()                   # crops and ratings still on their way to Supabase
 
 
 app = FastAPI(title="SceneSeen app API", version="0.3.0", lifespan=lifespan,
@@ -63,7 +65,7 @@ app = FastAPI(title="SceneSeen app API", version="0.3.0", lifespan=lifespan,
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_origin_regex=DEV_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 
-for r in (scans.router, feedback.router, links.router, products.router, recommendations.router, brands.router, verified_items.router):
+for r in (scans.router, feedback.router, label.router, build.router, links.router, products.router, recommendations.router, brands.router, verified_items.router):
     app.include_router(r)
 
 

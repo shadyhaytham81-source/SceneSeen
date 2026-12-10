@@ -66,14 +66,19 @@ Settings (environment variables) are listed in `settings.py`. `SCENESEEN_MODELS=
 - **It is one database for everybody.** Your test scans are saved next to everyone else's, and deleting a row deletes it for all. Tests (`pytest`) never touch it.
 - **The backend loads the data when it starts.** Restart it to see what others added, including shows and episodes added in the Supabase table editor.
 - **The catalogue is shared too.** Scans search the embeddings in Supabase, so you do not need the catalogue files. Photos load from the brands' websites. After scraping and indexing a brand, upload it with `python -m backend.upload_catalogue <brand_folder>`; teammates get it at their next restart.
-- **To change a table:** add a new file such as `db/003_add_something.sql`, tell the team, and run it once in the SQL editor. `db/schema.sql` and `db/002_product_photos.sql` have already been run; do not run them again.
+- **To change a table:** add a new file such as `db/005_add_something.sql`, tell the team, and run it once in the SQL editor. `db/schema.sql`, `db/002_product_photos.sql`, `db/003_fashion_model.sql` and `db/004_shared_feedback.sql` are run once by the project owner; do not run them again.
+- **Embedding model:** scans and catalogue photos are embedded with Marqo-FashionSigLIP (768 numbers, `[catalogue] model` in `config/default.toml`). It downloads once (about 800 MB) the first time the backend scans. Everyone must use the same model as the vectors in Supabase.
 - **Without `.env`** everything works in memory, and is lost on restart.
 
-Ratings and their photo crops always stay in `data/feedback/`.
+- **Scans, ratings and labels are shared too** (`db/004_shared_feedback.sql`). The crop of each garment you scan goes to a private storage bucket (`scan-crops`), and your Yes / Mid / No and `/label` answers go to tables, saved under `SCENESEEN_NAME` from `.env`. Anyone's `/label` page shows the whole team's crops; `/label/scores` shows who added what, how often two people's labels agree, and how much of the free 1 GB the crops use. Crops this computer has seen are cached in `data/feedback_cache/`. To move crops saved before 004 up: `python -m backend.upload_feedback`.
+
+Without `.env`, crops, ratings and labels stay on this computer in `data/feedback/`.
+
+Step-by-step setup for teammates: [docs/TEAM_SCANNING.md](../docs/TEAM_SCANNING.md).
 
 ## Learning from ratings
 
-Each Yes / Mid / No in the app is saved in `data/feedback/` (not in Git) with the crop of the garment it was about. Crops nobody rates are deleted after 30 days.
+Each Yes / Mid / No in the app is saved with the crop of the garment it was about: in Supabase when it is set up, otherwise in `data/feedback/` (not in Git). Crops nobody rates or labels are deleted after 30 days.
 
 ```bash
 python -m backend.train_matcher           # learn from the ratings, then restart the backend

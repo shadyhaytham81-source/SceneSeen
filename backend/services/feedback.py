@@ -1,11 +1,15 @@
 """Viewers' Yes / Mid / No on suggestions, kept as labelled data for `python -m backend.train_matcher`.
 
+This is the copy on one computer, used when Supabase is not set up. With SUPABASE_URL set, shared_feedback.py keeps the
+same data in Supabase for the whole team instead.
+
     data/feedback/                (never in Git: the crops are frames from shows)
         items/<item id>.jpg       the garment as it was scanned, and nothing else of the photo
         items/<item id>.json      what was detected and what was suggested
         ratings.jsonl             one line per tap; the latest line for an (item, product) pair counts
+        truth.jsonl               what each crop really is (type and colour), from the /label page; the latest line counts
 
-Crops nobody rated are deleted after KEEP_DAYS.
+Crops nobody rated or labelled are deleted after KEEP_DAYS.
 """
 from __future__ import annotations
 
@@ -21,6 +25,7 @@ from .imaging import decode
 
 KEEP_DAYS = 30
 PAD = 0.08                                    # same padding as the crops that are embedded
+CROP_SIDE = 384                               # longest side of a saved crop, in pixels
 
 
 @dataclass(frozen=True)
@@ -35,6 +40,7 @@ class Label:
 class FeedbackLog:
     def __init__(self, root: Path):
         self.items, self.ratings = Path(root) / "items", Path(root) / "ratings.jsonl"
+        self.truth_file = Path(root) / "truth.jsonl"
         self.items.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
 
@@ -45,7 +51,7 @@ class FeedbackLog:
             return
         im = decode(image)
         for r in shown:
-            self._crop(im, r.item).save(self.items / f"{r.item.id}.jpg", "JPEG", quality=95)
+            self._crop(im, r.item).save(self.items / f"{r.item.id}.jpg", "JPEG", quality=90)
             (self.items / f"{r.item.id}.json").write_text(json.dumps({
                 "scan_id": scan_id, "item": r.item.model_dump(),
                 "shown": [{"product_id": m.product.id, "rank": m.rank, "similarity": m.similarity} for m in r.matches]}))
@@ -55,7 +61,9 @@ class FeedbackLog:
         from sceneseen.commercial.garment_crop import crop_fraction, pad_box
 
         b = item.box
-        return crop_fraction(im, pad_box([b.x, b.y, b.x + b.w, b.y + b.h], PAD))
+        crop = crop_fraction(im, pad_box([b.x, b.y, b.x + b.w, b.y + b.h], PAD))
+        crop.thumbnail((CROP_SIDE, CROP_SIDE))           # the model looks at 224 px; this keeps crops about 30 KB
+        return crop
 
     def rate(self, item_id: str, product_id: str, verdict: Verdict | None) -> bool:
         """False when the scan is unknown or that product was not suggested for it."""
@@ -81,8 +89,39 @@ class FeedbackLog:
                 out.append(Label(item, json.loads(meta.read_text())["scan_id"], product, Verdict(verdict), meta.with_suffix(".jpg")))
         return out
 
+    # ---- what each crop really is (the /label page), to measure the detector, colours and results
+    def crops(self) -> list[dict]:
+        """Every saved crop, newest scan first, with what was detected."""
+        out = []
+        for meta in sorted(self.items.glob("*.json"), key=lambda f: -f.stat().st_mtime):
+            if meta.with_suffix(".jpg").is_file():
+                d = json.loads(meta.read_text())
+                out.append({"id": meta.stem, "scan_id": d["scan_id"], "item": d["item"], "shown": d["shown"]})
+        return out
+
+    def crop_file(self, item_id: str) -> Path | None:
+        f = self.items / f"{item_id}.jpg"
+        return f if item_id.isalnum() and f.is_file() else None
+
+    def set_truth(self, item_id: str, product_type: str | None, colour: str | None, skip: bool = False) -> bool:
+        if not self.crop_file(item_id):
+            return False
+        line = json.dumps({"item_id": item_id, "type": product_type, "colour": colour, "skip": skip, "at": now().isoformat()})
+        with self._lock, self.truth_file.open("a") as out:
+            out.write(line + "\n")
+        return True
+
+    def truth(self) -> dict[str, dict]:
+        """item id -> {"type", "colour", "skip"}; the latest answer counts."""
+        out: dict[str, dict] = {}
+        if self.truth_file.exists():
+            for line in self.truth_file.read_text().splitlines():
+                r = json.loads(line)
+                out[r["item_id"]] = r
+        return out
+
     def delete_unrated(self) -> None:
-        rated, limit = {x.item_id for x in self.labels()}, time.time() - KEEP_DAYS * 86400
+        rated, limit = {x.item_id for x in self.labels()} | set(self.truth()), time.time() - KEEP_DAYS * 86400
         for f in self.items.iterdir():
             if f.stem not in rated and f.stat().st_mtime < limit:
                 f.unlink()

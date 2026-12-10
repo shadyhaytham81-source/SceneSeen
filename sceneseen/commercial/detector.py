@@ -103,7 +103,7 @@ class HFDetector:
     def _to_cpu(self, reason: Exception) -> None:
         log.warning("detector failed on %s (%s: %s); retrying on CPU", self.device, type(reason).__name__, reason)
         self.device = "cpu"
-        self._model.to("cpu")
+        self._model.to("cpu").float()                  # float16 is only used on the Apple GPU
 
     # ---- inference
     def _run(self, images: list, queries: list[str]) -> list[list[tuple[int, float, list[float]]]]:

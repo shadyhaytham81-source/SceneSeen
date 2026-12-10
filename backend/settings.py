@@ -5,6 +5,7 @@
     SCENESEEN_MATCHES_PER_ITEM=6
     SCENESEEN_CORS_ORIGINS=https://a.com,https://b.com     production web origins
     SUPABASE_URL, SUPABASE_SECRET_KEY                      save data in Supabase; without them it is lost on restart
+    SCENESEEN_NAME=YourName                                your name, saved with your scans, ratings and labels
 
 They can also be written in a .env file in the project folder (see .env.example).
 The catalogue folder is configured in config/default.toml or $SCENESEEN_CATALOGUE_DIR.
@@ -34,7 +35,9 @@ class Settings:
     max_items: int = 12                                  # most garments returned per scan
     image_long_side: int = 1280                          # same size the detector thresholds were measured at
     cors_origins: list[str] = field(default_factory=list)
-    feedback_dir: Path = ROOT / "data" / "feedback"
+    feedback_dir: Path = ROOT / "data" / "feedback"                  # without Supabase; with it, crops are cached here:
+    feedback_cache: Path = ROOT / "data" / "feedback_cache"
+    contributor: str = ""
     match_weights: Path = ROOT / "models" / "match_weights.json"      # written by backend/train_matcher.py
 
     supabase_url: str = ""
@@ -51,6 +54,7 @@ class Settings:
             cors_origins=[o.strip() for o in e.get("SCENESEEN_CORS_ORIGINS", "").split(",") if o.strip()],
             supabase_url=e.get("SUPABASE_URL", ""),
             supabase_secret_key=e.get("SUPABASE_SECRET_KEY", ""),
+            contributor=e.get("SCENESEEN_NAME", "").strip()[:40],
         )
 
 

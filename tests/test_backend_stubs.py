@@ -166,7 +166,7 @@ def test_shopify_rows_and_variants():
 
 def test_embedder_is_unit_length():
     v = Embedder().embed(b"x")
-    assert v.shape == (512,) and abs(float(np.linalg.norm(v)) - 1) < 1e-5
+    assert v.shape == (Embedder.dim,) and abs(float(np.linalg.norm(v)) - 1) < 1e-5
 
 
 # ---------------------------------------------------------------- app-facing behaviour

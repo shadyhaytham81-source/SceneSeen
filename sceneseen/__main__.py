@@ -336,6 +336,7 @@ def cmd_match_catalogue(args, cfg) -> int:
     import numpy as np
 
     from .commercial.matching import CatalogueIndex, ClipEncoder, MultiBrandCatalogue, crop_settings
+    from .commercial.build_progress import BuildProgress
     from .commercial.product_taxonomy import load_taxonomy
     from .config import catalogue_dirs
 
@@ -352,19 +353,41 @@ def cmd_match_catalogue(args, cfg) -> int:
         print(f"Brand folder(s) not found: {', '.join(unknown)}. Found: {', '.join(mb.indices)} in "
               f"{', '.join(str(r) for r in mb.roots)}")
         return 1
+    if args.recolour:
+        enc = ClipEncoder(cc.model, cc.pretrained, cc.device)
+        for b in brands:
+            idx = CatalogueIndex(b, mb.indices[b].brand_dir, "garment")
+            n = idx.recolour(enc)
+            print(f"  {b}: colour changed for {n} of {len(idx.items)} photos")
+        return 0
     if args.build_index:
         enc = ClipEncoder(cc.model, cc.pretrained, cc.device)
         for b in brands:
             for mode in modes:
                 idx = CatalogueIndex(b, mb.indices[b].brand_dir, mode)
+                idx.max_photos = args.max_photos
                 print(f"Building/updating {mode} embeddings for '{b}' in {idx.brand_dir} with {cc.model}/{cc.pretrained} …")
                 if mode == "garment":
                     print("  garment detection (OWLv2) runs once per new or changed image; the first run takes "
-                          "about 1 s per image")
-                n = idx.build_or_update(batch_size=cc.batch_size, encoder=enc, force=args.force, cfg=cc,
-                                        detect_progress=lambda d, t: print(f"  garment detection {d}/{t} images",
-                                                                           end="\r", flush=True),
-                                        progress=lambda d, t: print(f"  embedding {d}/{t} images", end="\r", flush=True))
+                          "about 0.5 s per image")
+                bp = BuildProgress()                    # shown at http://localhost:8100/build
+
+                def detect_progress(d, t, b=b):
+                    print(f"  garment detection {d}/{t} images", end="\r", flush=True)
+                    bp.update(b, "Finding the garment in each photo", d, t)
+
+                def embed_progress(d, t, b=b):
+                    print(f"  embedding {d}/{t} images", end="\r", flush=True)
+                    bp.update(b, "Embedding the photos", d, t)
+
+                try:
+                    n = idx.build_or_update(batch_size=cc.batch_size, encoder=enc, force=args.force, cfg=cc,
+                                            detect_progress=detect_progress, progress=embed_progress)
+                except BaseException as e:
+                    bp.finish(b, f"stopped: {type(e).__name__}: {e}", failed=True)
+                    raise
+                bp.finish(b, f"{len(idx.items)} photos of {len({it.product_id for it in idx.items})} products indexed "
+                             f"({n} embedded now)")
                 print(f"\n  {n} image(s) embedded now · {len(idx.items)} indexed for "
                       f"{len({it.product_id for it in idx.items})} products")
                 if mode == "garment":
@@ -480,6 +503,11 @@ def main(argv=None) -> int:
     mc.add_argument("--brand", default=None, help="brand folder name, e.g. in_your_shoe (default: every brand found)")
     mc.add_argument("--build-index", action="store_true", help="embed new or changed images (unchanged ones are kept)")
     mc.add_argument("--force", action="store_true", help="with --build-index: re-embed every image")
+    mc.add_argument("--max-photos", type=int, default=None, metavar="N",
+                    help="with --build-index: index at most N photos per product, evenly spread over its photos "
+                         "(0 = all; default: as last built). Run again with 0 later to add the rest.")
+    mc.add_argument("--recolour", action="store_true",
+                    help="read every catalogue photo's garment colour again with CLIP (clip_colour.py); no re-embedding")
     mc.add_argument("--verify", type=int, nargs="?", const=50, default=0, metavar="N",
                     help="re-embed N sampled images and check they match their stored rows and product records")
     mc.add_argument("--taxonomy-report", action="store_true", help="how products are categorised; lists unknown types")
