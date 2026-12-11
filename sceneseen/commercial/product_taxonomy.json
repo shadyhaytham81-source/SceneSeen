@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-05.4",
+  "version": "2026-12-10.3",
   "notes": [
     "Maps catalogue product names / product types and detector labels to standard product types, umbrella categories and colours.",
     "Edit this file to add brands: add keywords to an existing product type, or add a new type (and put it in type_order).",
@@ -36,7 +36,8 @@
       "keywords": [
         "polo",
         "polo t shirt",
-        "polo shirt"
+        "polo shirt",
+        "textured zip up"
       ],
       "crop": {
         "prompts": [
@@ -88,7 +89,12 @@
       "keywords": [
         "hoodie",
         "hoody",
-        "hooded"
+        "hooded",
+        "striped zip up",
+        "oversized zip up",
+        "stripe zipup",
+        "brushed zip up",
+        "full zipper"
       ],
       "crop": {
         "prompts": [
@@ -101,7 +107,8 @@
     "cardigan": {
       "umbrella": "upper_layers",
       "keywords": [
-        "cardigan"
+        "cardigan",
+        "zip edit"
       ],
       "crop": {
         "prompts": [
@@ -115,7 +122,8 @@
       "umbrella": "upper_layers",
       "keywords": [
         "sweater",
-        "knitwear"
+        "knitwear",
+        "mohair"
       ],
       "crop": {
         "prompts": [
@@ -244,7 +252,8 @@
         "sweatset",
         "sweat set",
         "velvet tracksuit",
-        "move tracksuit"
+        "move tracksuit",
+        "collide tracksuit"
       ],
       "crop": {
         "parts": [
@@ -325,7 +334,16 @@
         "uptown short",
         "polka dot short",
         "pocket short",
-        "checkered short"
+        "checkered short",
+        "dusty short",
+        "ridged short",
+        "ribbed short",
+        "linen blend short",
+        "suede short",
+        "melton short",
+        "linen short",
+        "crochet short",
+        "pleated short"
       ],
       "crop": {
         "prompts": [
@@ -378,7 +396,8 @@
         "jean",
         "denim pants",
         "denim trousers",
-        "flare jeans"
+        "flare jeans",
+        "leather trim denim"
       ],
       "crop": {
         "prompts": [
@@ -411,7 +430,8 @@
         "chinos",
         "cargo pants",
         "slacks",
-        "flared"
+        "flared",
+        "pant"
       ],
       "crop": {
         "prompts": [
@@ -518,7 +538,8 @@
       "keywords": [
         "knit top",
         "turtleneck",
-        "turtle neck"
+        "turtle neck",
+        "club knit"
       ],
       "crop": {
         "prompts": [
@@ -554,7 +575,8 @@
         "tshirt",
         "tee",
         "tees",
-        "baby tee"
+        "baby tee",
+        "undershirt"
       ],
       "crop": {
         "prompts": [
@@ -841,7 +863,9 @@
       "umbrella": "upper_layers",
       "keywords": [
         "kimono",
-        "kimonos"
+        "kimonos",
+        "embroidered kaftan",
+        "black kaftan"
       ],
       "crop": {
         "prompts": [

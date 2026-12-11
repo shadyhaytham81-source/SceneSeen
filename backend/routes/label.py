@@ -38,6 +38,11 @@ TYPE_NAMES = {"tshirt": "T-shirt", "long_sleeve_tee": "Long-sleeve tee", "tank_t
               "pajama_shorts": "Pyjama shorts", "swim_shorts": "Swim shorts", "sweat_shorts": "Sweat shorts",
               "denim_shorts": "Denim shorts", "lounge_pants": "Lounge pants", "bucket_hat": "Bucket hat",
               "tote_bag": "Tote bag", "jewelry": "Jewellery", "onesie": "Jumpsuit / onesie", "set": "Two-piece set"}
+# Patterns are saved in the colour field (no new column). The scores count any of them as "multi", the only pattern
+# answer the detector and the catalogue give.
+PATTERNS = {"striped": "Stripes", "checked": "Checks / plaid", "polka_dot": "Polka dots", "floral": "Floral",
+            "animal_print": "Animal print", "camo": "Camo", "graphic": "Graphic / logo print",
+            "colour_block": "Colour block", "tie_dye": "Tie-dye", "paisley": "Paisley", "multi": "Several colours / other"}
 
 
 class Answer(BaseModel):
@@ -58,7 +63,8 @@ def options():
     tax = load_taxonomy()
     groups = [{"name": GROUP_NAMES[g], "types": [{"id": t, "name": TYPE_NAMES.get(t, t.replace("_", " ").capitalize())}
                                                 for t in tax.order if tax.types[t]["umbrella"] == g]} for g in GROUPS]
-    return {"groups": [g for g in groups if g["types"]], "colours": [*tax.data["colors"], "multi"]}
+    return {"groups": [g for g in groups if g["types"]], "colours": [*tax.data["colors"]],
+            "patterns": [{"id": k, "name": v} for k, v in PATTERNS.items()]}
 
 
 @router.get("/items")
@@ -146,7 +152,7 @@ def render_scores(report: dict) -> str:
             cells.append(f"<td><div class=muted>searched {escape(', '.join(r['searched'][:4]) or 'nothing')} · "
                          f"colour {escape(r['colour'] or 'unknown')}</div><div class=res>{res}</div></td>")
         items.append(f"<tr><td><img class=crop src='/label/items/{it['id']}.jpg' alt=''><div><b>{escape(t['type'])}, "
-                     f"{escape(t['colour'])}</b></div><div class=muted>detector: {escape(it['detected'])}</div></td>"
+                     f"{escape(PATTERNS.get(t.get('pattern'), t['colour']))}</b></div><div class=muted>detector: {escape(it['detected'])}</div></td>"
                      + "".join(cells) + "</tr>")
     side = "".join(f"<th>{escape(n)}</th>" for n in names)
     return (f"<p>{report['crops']} labelled crops. Green: right type and colour. Yellow: right type only.</p>"
@@ -216,14 +222,25 @@ PAGE = """<!doctype html>
   <section>
     <nav><button id="right">✓ Detector is right</button><button id="back">← Back</button><button id="skip">Not clothing / can't tell</button><button id="next">Next →</button></nav>
     <h2>Main colour</h2><div class="chips" id="colours"></div>
+    <h2>Or a pattern</h2><div class="chips" id="patterns"></div>
     <div id="types"></div>
-    <p class="muted">Pick what the garment really is, whatever the detector said. Choosing a type and a colour saves it and moves on.</p>
+    <p class="muted">Pick what the garment really is, whatever the detector said. Choosing a type and a colour (or a pattern) saves it and moves on.</p>
   </section>
 </main>
 <script>
 const SW = {black:'#111',white:'#fff',grey:'#9ca3af',beige:'#d6c7a1',brown:'#7c4a2a',red:'#dc2626',pink:'#f472b6',
   orange:'#f97316',yellow:'#facc15',green:'#16a34a',blue:'#2563eb',purple:'#7c3aed',
-  multi:'conic-gradient(#dc2626,#facc15,#16a34a,#2563eb,#dc2626)'};
+  multi:'conic-gradient(#dc2626,#facc15,#16a34a,#2563eb,#dc2626)',
+  striped:'repeating-linear-gradient(0deg,#111 0 2px,#fff 2px 4px)',
+  checked:'repeating-linear-gradient(0deg,#dc262688 0 3px,transparent 3px 6px),repeating-linear-gradient(90deg,#dc262688 0 3px,#fff 3px 6px)',
+  polka_dot:'radial-gradient(circle,#111 1.5px,#fff 2px) 0 0/5px 5px',
+  floral:'radial-gradient(circle at 30% 30%,#f472b6 2px,transparent 3px),radial-gradient(circle at 70% 70%,#facc15 2px,#16a34a 3px)',
+  animal_print:'radial-gradient(circle at 30% 40%,#3b2414 2px,transparent 2.5px),radial-gradient(circle at 70% 65%,#3b2414 2px,#d6a85a 2.5px)',
+  camo:'radial-gradient(circle at 30% 30%,#3f4f2a 3px,transparent 3.5px),radial-gradient(circle at 70% 70%,#6b5a3a 3px,#7d8b5a 3.5px)',
+  graphic:'linear-gradient(#fff,#fff) center/6px 4px no-repeat,#111',
+  colour_block:'linear-gradient(90deg,#2563eb 50%,#facc15 50%)',
+  tie_dye:'conic-gradient(#f472b6,#7c3aed,#2563eb,#facc15,#f472b6)',
+  paisley:'radial-gradient(ellipse at 40% 40%,#facc15 2px,#7c2d12 3px)'};
 let items = [], i = 0, pick = {type:null, colour:null}, names = {};
 const typeName = t => names[t] || t;
 const $ = id => document.getElementById(id);
@@ -233,7 +250,9 @@ async function load() {
   opts.groups.forEach(g => g.types.forEach(t => names[t.id] = t.name));
   $('types').innerHTML = opts.groups.map(g => `<h2>${g.name}</h2><div class="chips">` +
     g.types.map(t => `<button data-type="${t.id}">${t.name}</button>`).join('') + '</div>').join('');
-  $('colours').innerHTML = opts.colours.map(c => `<button data-colour="${c}"><span class="sw" style="background:${SW[c]}"></span>${c === 'multi' ? 'Several / pattern' : c}</button>`).join('');
+  $('colours').innerHTML = opts.colours.map(c => `<button data-colour="${c}"><span class="sw" style="background:${SW[c]}"></span>${c}</button>`).join('');
+  $('patterns').innerHTML = opts.patterns.map(p => `<button data-colour="${p.id}"><span class="sw" style="background:${SW[p.id]}"></span>${p.name}</button>`).join('');
+  opts.patterns.forEach(p => names[p.id] = p.name);
   document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => choose('type', b.dataset.type));
   document.querySelectorAll('[data-colour]').forEach(b => b.onclick = () => choose('colour', b.dataset.colour));
   i = Math.max(0, items.findIndex(x => !x.answer)); show();
@@ -243,7 +262,7 @@ function show() {
   if (!items.length) { $('said').textContent = 'No scans saved yet: scan something in the app first.'; return; }
   const it = items[i], a = it.answer || {};
   $('img').src = `/label/items/${it.id}.jpg`;
-  $('said').textContent = `Detector said: ${it.detected}` + (it.said.type ? ` (${typeName(it.said.type)}, ${it.said.colour || 'no colour'})` : '');
+  $('said').textContent = `Detector said: ${it.detected}` + (it.said.type ? ` (${typeName(it.said.type)}, ${typeName(it.said.colour) || 'no colour'})` : '');
   $('state').textContent = a.skip ? 'Skipped' : a.type ? 'Labelled' : '';
   pick = {type: a.type || null, colour: a.colour || null};
   mark();

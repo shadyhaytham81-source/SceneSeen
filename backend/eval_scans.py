@@ -75,11 +75,15 @@ def labelled(feedback: FeedbackLog) -> list[Crop]:
 
     from .services.feedback import PAD
 
+    from .routes.label import PATTERNS
+
     truth, out = feedback.truth(), []
     for c in feedback.crops():
         t = truth.get(c["id"])
         if not t or t.get("skip"):
             continue
+        if t.get("colour") in PATTERNS:                  # stripes, polka dots …: the detector and catalogue say "multi"
+            t = {**t, "pattern": t["colour"], "colour": "multi"}
         b = c["item"]["box"]
         box = [b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"]]
         p = pad_box(box, PAD)

@@ -72,3 +72,24 @@ Two different endpoints are hit during a run:
 - **Never add retry loops.** `_stop_if_refused()` in `scraper/base.py` intentionally stops the run on the first refusal so a soft rate limit doesn't become a longer block.
 - Check `--log-level DEBUG` to see which endpoint (`<store>/products.json` vs `cdn.shopify.com`) and which page failed, and inspect the `retry-after` header once.
 - When ready, re-run the same command: `catalogue.jsonl` deduplicates by `product_id` and `download_images()` skips files already on disk, so resuming never duplicates work.
+
+---
+
+## 3. Storefront Sliding-Window `429` on `organdyshop.com` (Default `User-Agent`)
+
+### Symptom
+Even after keeping the default `make_session()` `User-Agent`, `organdyshop.com` still returned `HTTP 429` during pagination:
+- `GET /products.json?limit=250&page=1` → `200 OK`
+- `GET /products.json?limit=250&page=2` (after `page_delay=8.0`) → `200 OK`
+- `GET /products.json?limit=250&page=3` (after `page_delay=8.0`) → `429 Too Many Requests` (`169` bytes)
+- Even with `page_delay=35.0`, `page=1`–`3` succeeded and `page=4` hit `429` (`71s` after `page=2`). Waiting ~70s cleared the window (`200 OK`).
+
+### Root Cause
+1. **Tighter storefront `/products.json` bucket:** On `organdyshop.com`, each `limit=250` page is ~1.0–1.3 MB and the store enforces roughly **2 `/products.json?limit=250` requests per ~60–90s window**, much stricter than `bazic.py` or `clue.eg`.
+2. **In-memory pagination in `ShopifyScraper`:** `ShopifyScraper.fetch_product_urls()` held all pages in memory until pagination finished and fetched all pages even for `--test` (`limit=10`). Any `429` on `page=3` or `page=4` discarded pages 1–2, forcing the next run to re-fetch from `page=1` and hit `429` again.
+
+### The Fix (`scraper/brands/organdy.py`)
+`OrgandyScraper(ShopifyScraper)` solves this without retry loops while keeping `_stop_if_refused()` active on every request:
+1. **Atomic per-page JSON cache (`source/page_<N>.json`):** Each fetched `/products.json?limit=250&page=N` response is saved atomically under `scraper/output/organdy/source/` as soon as it returns `200 OK`. Resumed runs load cached pages from disk without hitting `organdyshop.com` again (pass `--refresh` to re-fetch from the network).
+2. **Conservative storefront pacing + early limit stop:** `page_delay=65.0` between network page requests, and pagination stops as soon as `max_products` (`--test` / `--limit`) is satisfied so `--test` only touches `page=1`.
+3. **Concurrent `cdn.shopify.com` image downloads:** Because `cdn.shopify.com` tolerates normal browser concurrency without rate-limit warnings, `OrgandyScraper` downloads each product's images using 6 worker threads (`image_workers=6`, `delay=0.1`) with per-thread `make_session()` instances (preserving `_stop_if_refused`) and atomic `.tmp` writes. On ORGANDY (908 products, 3,721 images; 846 remaining products completed in 39m30s, ~2.8s/product average vs. ~6–7s/product sequentially), this finished with `0` failures.
