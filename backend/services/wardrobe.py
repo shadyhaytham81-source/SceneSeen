@@ -46,6 +46,7 @@ WARDROBE: dict[str, Wear] = {w.prompt: w for w in [
     *_slot("wrist", 0.50, ("wristwatch", "Watch", "watch"), ("bracelet", "Bracelet", "jewelry"), colour=False),
     *_slot("jewellery", 0.50, ("necklace", "Necklace", "jewelry"), ("earrings", "Earrings", "jewelry"), colour=False),
 ]}
+NO_COLOUR = {w.label for w in WARDROBE.values() if not w.colour}
 GENERIC = {"uniform", "clothing"}                 # sure it is worn, not sure what it is
 PEOPLE = ("person", "woman", "man")
 # Asked for so that they claim their own boxes instead of becoming false garments.

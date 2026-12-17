@@ -32,7 +32,7 @@ class Product:
     __slots__ = (
         "brand", "product_id", "handle", "name", "description",
         "category", "product_type", "tags", "vendor",
-        "url", "price", "compare_at_price", "currency",
+        "url", "price", "compare_at_price", "currency", "egp_rate", "price_egp",
         "available", "variants", "options",
         "image_urls", "local_images",
         "published_at", "created_at", "updated_at",
@@ -66,7 +66,7 @@ class Product:
 CSV_FIELDS = [
     "brand", "product_id", "handle", "name", "description",
     "category", "product_type", "tags", "vendor",
-    "url", "price", "compare_at_price", "currency",
+    "url", "price", "compare_at_price", "currency", "egp_rate", "price_egp",
     "available", "variants", "options",
     "image_urls", "local_images",
     "published_at", "created_at", "updated_at",
@@ -295,6 +295,7 @@ class BrandScraper(abc.ABC):
 
         # ── write CSV from full JSONL (includes previous runs) ───
         all_products: list[Product] = []
+        jsonl_path.touch()                  # nothing to save is a result, not an error
         for line in jsonl_path.read_text(encoding="utf-8").splitlines():
             try:
                 rec = json.loads(line)

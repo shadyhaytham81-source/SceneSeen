@@ -425,3 +425,17 @@ def test_match_video_with_incompatible_index_says_what_to_do(tmp_path, catalogue
     res = M.get_or_compute_matches(tmp_path / "c", cands, frames, M.MultiBrandCatalogue([root]),
                                    encoder=enc, cfg=CatalogueConfig())     # configured CLIP, index made with "fake"
     assert res["status"] == "incompatible" and res["matches"] == {} and "--build-index" in res["message"]
+
+
+@pytest.mark.parametrize("name,ptype,expected", [
+    ("Black Aden Kaftan", "Kaftan", "abaya"), ("Flora Waterproof Burkini", "", "swimwear"),
+    ("PURE WOOL CREW NECK PULLOVER", "Men / Casual / Pullovers", "sweater"),
+    ("SLIM FIT CHINO TROUSERS", "Men / Casual / Trousers & Jeans", "trousers"),
+    ("WOOL SLIM-FIT BLAZER", "Men / Formal / Suits (Mix & Match)", "blazer"),
+    ("CEREMONIAL SMART FIT SUIT", "Formal / Suits (Mix & Match)", "suit"), ("Flare Suit", "", "set"),
+    ("Unisex Blue Denim", "CLOTHING", "jeans"), ("Denim Shirt", "Denim", "shirt"),      # vague words come last
+    ("Grey Aura Mesh Bandana", "Inner Cape", "bandana"), ("Verso Cape", "Cape", "jacket"),
+    ("Ribbed Washed Tee", "T-Shirts & Tees", "tshirt"), ("\u062d\u0630\u0627\u0621 \u0627\u0643\u062a\u0641", "", "shoes"),
+])
+def test_types_added_for_the_new_brands(name, ptype, expected):
+    assert T.describe_product(name, ptype).product_type == expected

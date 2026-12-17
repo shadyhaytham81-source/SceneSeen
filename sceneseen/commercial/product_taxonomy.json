@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-10.3",
+  "version": "2026-12-16.1",
   "notes": [
     "Maps catalogue product names / product types and detector labels to standard product types, umbrella categories and colours.",
     "Edit this file to add brands: add keywords to an existing product type, or add a new type (and put it in type_order).",
@@ -10,7 +10,9 @@
     "'short' alone is not a keyword: 'Short Sleeve Shirt' is a shirt and 'Short Socks' are socks.",
     "crop: OWLv2 prompts that find the garment being sold in a catalogue photo (garment_crop.py). The best box of the prompts is used; 'parts' (sets, pyjamas) unions the best box of each part, the first part required. Changing them re-runs garment detection on the next --build-index. 'min_area' ignores boxes smaller than that fraction of the photo (a collar is not the polo); 'outer' handles layering: a higher-scoring box of those prompts that contains the chosen box is the product (an open shirt over a tee is found as 'shirt jacket').",
     "kids_words: products whose name or product type has one of these words are tagged kids and are never offered as matches (yet). They stay in the brand's folder and are not uploaded to Supabase. 'baby' is not a kids word: 'Baby Blue' and women's 'Baby Tee' use it.",
-    "slots: where on the body a garment is worn. With catalogue.type_bonus > 0 a detection searches every type of its slot, and the detected types only get a bonus, so a wrong detector label (a denim shirt called a sweater) can still find the right product."
+    "slots: where on the body a garment is worn. With catalogue.type_bonus > 0 a detection searches every type of its slot, and the detected types only get a bonus, so a wrong detector label (a denim shirt called a sweater) can still find the right product.",
+    "fallback_keywords: vague words (denim, knit, bottoms) used only when no keyword of any type is in the text.",
+    "refine: a product of 'type' whose name or product type has one of 'words' is 'becomes' instead (a wool pullover is a sweater)."
   ],
   "umbrellas": {
     "tops": "T-shirts, tops, tanks, polos, shirts",
@@ -74,7 +76,8 @@
         "jumper",
         "quarter zip",
         "quarter zipper",
-        "half zip"
+        "half zip",
+        "sw round"
       ],
       "crop": {
         "prompts": [
@@ -82,7 +85,10 @@
           "sweater"
         ],
         "min_area": 0.02
-      }
+      },
+      "fallback_keywords": [
+        "v over size"
+      ]
     },
     "hoodie": {
       "umbrella": "upper_layers",
@@ -94,7 +100,9 @@
         "oversized zip up",
         "stripe zipup",
         "brushed zip up",
-        "full zipper"
+        "full zipper",
+        "sw zipper",
+        "sw medium zipper"
       ],
       "crop": {
         "prompts": [
@@ -102,13 +110,17 @@
           "sweatshirt"
         ],
         "min_area": 0.02
-      }
+      },
+      "fallback_keywords": [
+        "zip up"
+      ]
     },
     "cardigan": {
       "umbrella": "upper_layers",
       "keywords": [
         "cardigan",
-        "zip edit"
+        "zip edit",
+        "cardy"
       ],
       "crop": {
         "prompts": [
@@ -130,7 +142,11 @@
           "sweater"
         ],
         "min_area": 0.02
-      }
+      },
+      "fallback_keywords": [
+        "knit",
+        "knitted"
+      ]
     },
     "vest": {
       "umbrella": "upper_layers",
@@ -166,7 +182,8 @@
         "coat",
         "trench",
         "parka",
-        "puffer"
+        "puffer",
+        "overcoat"
       ],
       "crop": {
         "prompts": [
@@ -187,14 +204,18 @@
         "fleece jacket",
         "leather jacket",
         "bambi fur",
-        "poncho"
+        "poncho",
+        "duster"
       ],
       "crop": {
         "prompts": [
           "jacket"
         ],
         "min_area": 0.02
-      }
+      },
+      "fallback_keywords": [
+        "cape"
+      ]
     },
     "pajama_set": {
       "umbrella": "sleepwear",
@@ -248,12 +269,15 @@
         "co ord",
         "coord",
         "two piece",
-        "suit",
         "sweatset",
         "sweat set",
         "velvet tracksuit",
         "move tracksuit",
-        "collide tracksuit"
+        "collide tracksuit",
+        "tracksuit",
+        "track suit",
+        "training suit",
+        "suit"
       ],
       "crop": {
         "parts": [
@@ -405,7 +429,11 @@
           "pants"
         ],
         "min_area": 0.02
-      }
+      },
+      "fallback_keywords": [
+        "denim",
+        "straight leg"
+      ]
     },
     "lounge_pants": {
       "umbrella": "trousers",
@@ -439,7 +467,11 @@
           "pants"
         ],
         "min_area": 0.02
-      }
+      },
+      "fallback_keywords": [
+        "bottoms",
+        "bottom"
+      ]
     },
     "skirt": {
       "umbrella": "skirts_dresses",
@@ -539,7 +571,9 @@
         "knit top",
         "turtleneck",
         "turtle neck",
-        "club knit"
+        "club knit",
+        "sleeve knit",
+        "racer knit"
       ],
       "crop": {
         "prompts": [
@@ -576,7 +610,8 @@
         "tee",
         "tees",
         "baby tee",
-        "undershirt"
+        "undershirt",
+        "bbt"
       ],
       "crop": {
         "prompts": [
@@ -596,7 +631,10 @@
         "bodycon",
         "high neck",
         "bra",
-        "sports bra"
+        "sports bra",
+        "tunic",
+        "halter",
+        "off shoulder"
       ],
       "crop": {
         "prompts": [
@@ -707,7 +745,17 @@
         "slides",
         "slippers",
         "heels",
-        "slipper"
+        "slipper",
+        "mules",
+        "flats",
+        "pumps",
+        "pump",
+        "clog",
+        "espadrilles",
+        "ballerina",
+        "thong mules",
+        "platforms",
+        "حذاء"
       ],
       "crop": {
         "prompts": [
@@ -747,7 +795,13 @@
         "handbag",
         "crossbody",
         "purse",
-        "pouch"
+        "pouch",
+        "clutch",
+        "minaudiere",
+        "briefcase",
+        "fanny pack",
+        "vanity case",
+        "شنطة"
       ],
       "crop": {
         "prompts": [
@@ -784,7 +838,8 @@
       "keywords": [
         "sunglasses",
         "eyeglasses",
-        "glasses"
+        "glasses",
+        "shades"
       ],
       "crop": {
         "prompts": [
@@ -837,7 +892,10 @@
         "swimsuit",
         "swim suit",
         "one piece",
-        "swimwear"
+        "swimwear",
+        "burkini",
+        "diving suit",
+        "swimming suit"
       ],
       "crop": {
         "prompts": [
@@ -879,7 +937,13 @@
       "umbrella": "skirts_dresses",
       "keywords": [
         "abaya",
-        "abayas"
+        "abayas",
+        "kaftan",
+        "caftan",
+        "galabeya",
+        "galabiya",
+        "jalabiya",
+        "isdal"
       ],
       "crop": {
         "prompts": [
@@ -896,26 +960,51 @@
         "nightgowns",
         "night gown",
         "nightdress",
-        "nightie"
+        "nightie",
+        "chemise"
       ],
       "crop": {
         "prompts": [
           "dress"
         ],
         "min_area": 0.02
-      }
+      },
+      "fallback_keywords": [
+        "robe"
+      ]
     },
     "scarf": {
       "umbrella": "accessories",
       "keywords": [
         "scarf",
         "scarves",
-        "shawl"
+        "shawl",
+        "hijab",
+        "niqab",
+        "turban"
       ],
       "crop": {
         "prompts": [
           "headscarf"
         ]
+      }
+    },
+    "suit": {
+      "umbrella": "outerwear",
+      "keywords": [
+        "tuxedo"
+      ],
+      "crop": {
+        "parts": [
+          [
+            "blazer",
+            "jacket"
+          ],
+          [
+            "pants"
+          ]
+        ],
+        "min_area": 0.02
       }
     }
   },
@@ -933,8 +1022,9 @@
     "jacket",
     "pajama_shorts",
     "pajama_set",
-    "set",
     "swimwear",
+    "suit",
+    "set",
     "swim_shorts",
     "sweat_shorts",
     "denim_shorts",
@@ -1031,13 +1121,15 @@
         "vest",
         "shirt",
         "kimono",
-        "abaya"
+        "abaya",
+        "suit"
       ]
     },
     "suit": {
       "strict": [
         "blazer",
-        "jacket"
+        "jacket",
+        "suit"
       ],
       "broad": [
         "coat",
@@ -1351,7 +1443,13 @@
     "kid",
     "kids",
     "toddler",
-    "little ones"
+    "little ones",
+    "اطفالي",
+    "اطفال",
+    "اولادي",
+    "بناتي",
+    "boys",
+    "girls burkini"
   ],
   "slots": {
     "upper": [
@@ -1373,5 +1471,28 @@
       "sleepwear",
       "swimwear"
     ]
-  }
+  },
+  "refine": [
+    {
+      "type": "sweatshirt",
+      "becomes": "sweater",
+      "words": [
+        "wool",
+        "cashmere",
+        "merino",
+        "mohair",
+        "knit",
+        "knitted",
+        "knitwear"
+      ]
+    },
+    {
+      "type": "set",
+      "becomes": "suit",
+      "words": [
+        "formal",
+        "ceremonial"
+      ]
+    }
+  ]
 }

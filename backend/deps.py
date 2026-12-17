@@ -8,7 +8,7 @@ from functools import lru_cache, partial
 
 from .services.analytics import AnalyticsService
 from .services.catalogue import Catalogue, CatalogueMatcher
-from .services.detector import Owlv2Detector
+from .services.detector import ModelColour, Owlv2Detector
 from .services.embedder import ClipEmbedder, Embedder
 from .services.feedback import FeedbackLog
 from .services.shared_feedback import SharedFeedbackLog
@@ -51,7 +51,8 @@ def get_scan_service() -> ScanService:
     return ScanService(
         store, detector=Owlv2Detector(settings.max_items), embedder=embedder,
         matcher=CatalogueMatcher(store, catalogue, settings.match_cutoff, settings.matches_per_item),
-        preprocess=partial(normalise, long_side=settings.image_long_side), feedback=get_feedback())
+        preprocess=partial(normalise, long_side=settings.image_long_side), feedback=get_feedback(),
+        colours=ModelColour(embedder.encoder) if catalogue.cfg.colour_reader == "model" else None)
 
 
 def get_embedder() -> Embedder:

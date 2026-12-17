@@ -30,6 +30,8 @@ def _warm_up() -> None:
         svc = deps.get_scan_service()
         svc.detector.load()
         svc.embedder.load()
+        if svc.colours:
+            svc.colours.load()
         state["models"] = "ready"
     except Exception:
         state["models"] = "failed"

@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from ..schemas import DetectedItem, ItemResults, MatchLabel, Scan, ScanCreated, ScanInputKind, TagSource, User
 from ..store import Store
-from .detector import Detector
+from .detector import Detector, ModelColour
 from .embedder import Embedder
 from .feedback import FeedbackLog
 from .matcher import NO_MATCH, Matcher
@@ -27,13 +27,14 @@ MAX_BYTES = 8 * 1024 * 1024
 class ScanService:
     def __init__(self, store: Store, detector: Detector | None = None, embedder: Embedder | None = None,
                  matcher: Matcher | None = None, preprocess: Callable[[bytes], bytes] | None = None,
-                 feedback: FeedbackLog | None = None):
+                 feedback: FeedbackLog | None = None, colours: ModelColour | None = None):
         self.store = store
         self.detector = detector or Detector()
         self.embedder = embedder or Embedder()
         self.matcher = matcher or Matcher(store)
         self.preprocess = preprocess or (lambda image: image)
         self.feedback = feedback
+        self.colours = colours                        # None: the detector has named the colours already
         self._lock = threading.Lock()                 # one scan on the GPU at a time
         self.recogniser = SceneRecogniser(store)
 
@@ -44,6 +45,8 @@ class ScanService:
             frame_vec = self.embedder.embed(image)
             items = self.detector.detect(image)
             vectors = self.embedder.embed_items(image, items)
+            if self.colours:
+                self.colours.name(items, vectors)
         suggested = self.recogniser.suggest(frame_vec)
 
         scan = Scan(user_id=user.id if user else None, input_kind=kind)

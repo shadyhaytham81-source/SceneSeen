@@ -333,3 +333,24 @@ def test_search_uses_supabase_and_falls_back_to_local_files():
     assert [(p.id, p.image_url) for p, _ in found] == [("red", "https://x/a.jpg"), ("blue", "https://x/a.jpg")]
     Db.down = True
     assert cat.search(np.ones(512, np.float32), dress, 5) == []          # no local files here, but no crash either
+
+
+def test_the_model_names_colours_and_only_shows_the_sure_ones():
+    from backend.schemas import Box, DetectedItem
+    from backend.services.detector import ModelColour
+
+    def item(label):
+        return DetectedItem(category="shirt", label=label, confidence=0.5, box=Box(x=0, y=0, w=1, h=1))
+
+    class Reader:
+        def read(self, vectors):
+            return [("blue", float(v[0])) for v in vectors]
+
+    colours = ModelColour.__new__(ModelColour)
+    colours.reader = Reader()
+    sure, unsure, watch = items = [item("Shirt"), item("T-shirt"), item("Watch")]
+    colours.name(items, [np.array([p]) for p in (0.9, 0.3, 0.9)])
+    assert (sure.label, sure.colour, sure.colour_confidence) == ("Blue shirt", "blue", 0.9)
+    assert (unsure.label, unsure.colour, unsure.colour_confidence) == ("T-shirt", "blue", 0.3)
+    assert (watch.label, watch.colour) == ("Watch", None)
+    colours.name([], [])

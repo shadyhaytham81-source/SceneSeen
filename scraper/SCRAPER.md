@@ -93,3 +93,23 @@ Even after keeping the default `make_session()` `User-Agent`, `organdyshop.com` 
 1. **Atomic per-page JSON cache (`source/page_<N>.json`):** Each fetched `/products.json?limit=250&page=N` response is saved atomically under `scraper/output/organdy/source/` as soon as it returns `200 OK`. Resumed runs load cached pages from disk without hitting `organdyshop.com` again (pass `--refresh` to re-fetch from the network).
 2. **Conservative storefront pacing + early limit stop:** `page_delay=65.0` between network page requests, and pagination stops as soon as `max_products` (`--test` / `--limit`) is satisfied so `--test` only touches `page=1`.
 3. **Concurrent `cdn.shopify.com` image downloads:** Because `cdn.shopify.com` tolerates normal browser concurrency without rate-limit warnings, `OrgandyScraper` downloads each product's images using 6 worker threads (`image_workers=6`, `delay=0.1`) with per-thread `make_session()` instances (preserving `_stop_if_refused`) and atomic `.tmp` writes. On ORGANDY (908 products, 3,721 images; 846 remaining products completed in 39m30s, ~2.8s/product average vs. ~6–7s/product sequentially), this finished with `0` failures.
+
+---
+
+## 4. Adding a Brand from `brands.csv`
+
+`scraper/brands.csv` lists every brand we use or are considering. A new Shopify or WooCommerce brand needs a row there, not its own file (`categories` limits a WooCommerce store to those category ids, joined by commas):
+
+```bash
+python -m scraper.run --list            # every brand and its status
+python -m scraper.run mamzi --test      # first 10 products
+python -m scraper.run mamzi             # full catalogue; run again to resume
+```
+
+- **`status`:** `find_site` (no website yet) → `candidate` → `proposed` → `approved` → `done`. The scraper refuses a store until it is `approved`.
+- **`permission`:** `not_asked`, `asked`, `agreed` or `refused`. Scraped catalogues are for internal testing and the demo only.
+- **`currency`:** confirmed on a product page, never guessed: `/products.json` gives prices without one. Empty means not checked, and blocks a full run.
+- **`egp_rate`, `rate_date`:** EGP for one unit of the store's currency, and when we looked it up. Empty for EGP stores. `catalogue.jsonl` keeps the store's `price` and `currency` and adds `price_egp`, which the app shows. To update: change the rate, run `python -m scraper.run <slug> --reprice`, rebuild the index and upload.
+- **`page_delay`:** seconds between product-list pages. Empty means 65: on 2026-12-15 Fabric Tales and Carina refused (429) the third page in a row at 8 s, and ORGANDY did the same earlier. Most stores have one to four pages, so this costs a few minutes at most. Pages already saved are kept.
+- The file is in Git, so it never holds phone numbers, emails or contact names.
+- Product-list pages are saved in `output/<brand>/source/`, so a resumed run does not ask for them again. Use `--refresh` to get new products. A page that fails ends the run, so a partial catalogue is never mistaken for a full one.

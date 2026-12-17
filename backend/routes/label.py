@@ -45,6 +45,11 @@ PATTERNS = {"striped": "Stripes", "checked": "Checks / plaid", "polka_dot": "Pol
             "colour_block": "Colour block", "tie_dye": "Tie-dye", "paisley": "Paisley", "multi": "Several colours / other"}
 
 
+# Saved as a skipped crop with this as its type (no new column), so the scores leave it out and we can still count how
+# often the detector boxes a piece of one garment as another (a jacket's lower half as a skirt).
+PART = "part_of_other"
+
+
 class Answer(BaseModel):
     type: str | None = None
     colour: str | None = None
@@ -186,7 +191,10 @@ def crop(item_id: str, feedback: FeedbackLog = Depends(get_feedback)):
 def answer(item_id: str, body: Answer, feedback: FeedbackLog = Depends(get_feedback)):
     if not body.skip and not (body.type and body.colour):
         raise HTTPException(400, "give a type and a colour, or skip")
-    if not feedback.set_truth(item_id, None if body.skip else body.type, None if body.skip else body.colour, body.skip):
+    if body.type == PART and not body.skip:
+        raise HTTPException(400, "a part of another garment is saved as skipped")
+    kind = (PART if body.type == PART else None) if body.skip else body.type
+    if not feedback.set_truth(item_id, kind, None if body.skip else body.colour, body.skip):
         raise HTTPException(404, "unknown crop")
 
 
@@ -220,11 +228,11 @@ PAGE = """<!doctype html>
 <main>
   <section class="photo"><img id="img" alt="The scanned garment"><p class="said muted" id="said"></p><p class="done" id="state"></p></section>
   <section>
-    <nav><button id="right">✓ Detector is right</button><button id="back">← Back</button><button id="skip">Not clothing / can't tell</button><button id="next">Next →</button></nav>
+    <nav><button id="right">✓ Detector is right</button><button id="back">← Back</button><button id="part">Part of another garment</button><button id="skip">Not clothing / can't tell</button><button id="next">Next →</button></nav>
     <h2>Main colour</h2><div class="chips" id="colours"></div>
     <h2>Or a pattern</h2><div class="chips" id="patterns"></div>
     <div id="types"></div>
-    <p class="muted">Pick what the garment really is, whatever the detector said. Choosing a type and a colour (or a pattern) saves it and moves on.</p>
+    <p class="muted">Pick what the garment really is, whatever the detector said. Choosing a type and a colour (or a pattern) saves it and moves on. Use "Part of another garment" when the box shows only a piece of something, such as the bottom of a jacket called a skirt.</p>
   </section>
 </main>
 <script>
@@ -263,8 +271,8 @@ function show() {
   const it = items[i], a = it.answer || {};
   $('img').src = `/label/items/${it.id}.jpg`;
   $('said').textContent = `Detector said: ${it.detected}` + (it.said.type ? ` (${typeName(it.said.type)}, ${typeName(it.said.colour) || 'no colour'})` : '');
-  $('state').textContent = a.skip ? 'Skipped' : a.type ? 'Labelled' : '';
-  pick = {type: a.type || null, colour: a.colour || null};
+  $('state').textContent = a.skip ? (a.type === 'part_of_other' ? 'Part of another garment' : 'Skipped') : a.type ? 'Labelled' : '';
+  pick = a.skip ? {type: null, colour: null} : {type: a.type || null, colour: a.colour || null};
   mark();
   const n = items.filter(x => x.answer).length;
   $('count').textContent = `${n} of ${items.length} labelled · #${i + 1}`;
@@ -286,6 +294,7 @@ function move(d) {
 $('back').onclick = () => { const t = $('todo').checked; $('todo').checked = false; move(-1); $('todo').checked = t; };
 $('next').onclick = () => move(1);
 $('skip').onclick = () => save({skip: true});
+$('part').onclick = () => save({skip: true, type: 'part_of_other'});
 $('right').onclick = () => {
   const s = items[i].said;
   if (!s.type) { $('state').textContent = 'The detector found nothing we sell here: pick the type yourself.'; return; }

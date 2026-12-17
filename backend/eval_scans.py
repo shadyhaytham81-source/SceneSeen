@@ -27,6 +27,7 @@ from sceneseen.commercial.type_check import combined_bonus
 
 from .services.catalogue import media_url
 from .services.feedback import FeedbackLog
+from .services.wardrobe import NO_COLOUR
 
 TOP = 6                                   # results per item, as the app shows
 
@@ -40,7 +41,9 @@ class Version:
 
 
 VERSIONS = [
-    Version("app now", "what the app does now (config/default.toml): centre colour ×1, hard type filter", {"type_bonus": 0.0}),
+    Version("app now", "what the app does now (config/default.toml): colour named by the model, hard type filter",
+            {"type_bonus": 0.0, "colour_reader": "clip"}),
+    Version("centre colour", "the app before 2026-12-16: colour counted in the middle of the box", {"colour_reader": "centre"}),
     *(Version(f"soft types {b}", f"search the whole body area; detected types +{b}", {"type_bonus": b})
       for b in (0.02, 0.05, 0.1)),
     *(Version(f"CLIP check {w}", f"soft types +0.05, plus {w} × CLIP's opinion of the type", {"type_bonus": 0.05, "clip_weight": w})
@@ -131,6 +134,11 @@ class Evaluator:
         o, item = version.options, crop.item
         colour = item.get("colour")
         conf = color_confidence(crop_fraction(crop.image, crop.inner), colour)
+        if o.get("colour_reader") == "centre":
+            from sceneseen.commercial.attributes import dominant_color
+
+            colour = dominant_color(np.asarray(crop.image), crop.inner) if item["label"] not in NO_COLOUR else None
+            conf = color_confidence(crop_fraction(crop.image, crop.inner), colour)
         if o.get("colour_reader") == "garment":
             from sceneseen.commercial.attributes import garment_colour
 
@@ -138,7 +146,7 @@ class Evaluator:
         query = self.tax.detection_query(item["label"], item["category"], colour)
         image = crop_fraction(crop.image, crop.inner) if o.get("crop") == "tight" else crop.image
         vector = self.encoder.embed([image])[0]
-        if o.get("colour_reader") == "clip":
+        if o.get("colour_reader") == "clip" and item["label"] not in NO_COLOUR:
             colour, conf = self.clip_colour.read(vector)[0]
             query = self.tax.detection_query(item["label"], item["category"], colour)
         bonus, clip_weight = o.get("type_bonus", 0.0), o.get("clip_weight", 0.0)

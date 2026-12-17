@@ -18,7 +18,7 @@ TAXONOMY_PATH = Path(__file__).with_name("product_taxonomy.json")
 
 def _tokens(text: str) -> list[str]:
     text = (text or "").lower().replace("&", " and ")
-    return re.findall(r"[a-z0-9]+", text)
+    return re.findall(r"[a-z0-9]+|[\u0621-\u064a]+", text)          # some shops name products in Arabic
 
 
 def _phrase(words: str) -> tuple[str, ...]:
@@ -78,6 +78,10 @@ class ProductTaxonomy:
                 raise ValueError(f"product type '{t}' has unknown umbrella '{spec['umbrella']}'")
         self._type_phrases = [(t, sorted({_phrase(k) for k in self.types[t]["keywords"]}, key=len, reverse=True))
                               for t in self.order]
+        # vague words ("denim", "knit"): only when no type's own keyword is in the text
+        self._fallbacks = sorted(((_phrase(k), t) for t in self.order for k in self.types[t].get("fallback_keywords", [])),
+                                 key=lambda kv: len(kv[0]), reverse=True)
+        self._refine = [(r["type"], r["becomes"], [_phrase(w) for w in r["words"]]) for r in data.get("refine", [])]
         self.detections: dict[str, dict] = data["detections"]
         for det, spec in self.detections.items():
             for t in list(spec.get("strict", [])) + list(spec.get("broad", [])):
@@ -101,6 +105,14 @@ class ProductTaxonomy:
             if any(_find(toks, p) >= 0 for p in phrases):
                 return t
         return None
+
+    def _vague_type_of(self, text: str) -> str | None:
+        toks = _tokens(text)
+        return next((t for phrase, t in self._fallbacks if _find(toks, phrase) >= 0), None)
+
+    def _types_in(self, text: str) -> set[str]:
+        toks = _tokens(text)
+        return {t for t, phrases in self._type_phrases if any(_find(toks, p) >= 0 for p in phrases)}
 
     def colors_of(self, text: str) -> tuple[str, ...]:
         """Colour families named in `text`, in order of appearance, longest phrase first ("off white" ≠ "white")."""
@@ -127,6 +139,21 @@ class ProductTaxonomy:
         t, src = self.product_type_of(product_type), "product_type"
         if t is None:
             t, src = self.product_type_of(name), "name"
+        else:                                  # a shelf for two types ("Trousers & Jeans"): the name says which
+            named = self.product_type_of(name)
+            shelf = self._types_in(product_type)
+            parts = ("blazer", "trousers", "vest") if _find(_tokens(product_type), ("suit",)) >= 0 else ()     # suits sold in parts
+            if named not in (None, t, "top") and (named in shelf or named in parts):
+                t, src = named, "name"
+        if t is None:
+            t, src = self._vague_type_of(product_type), "product_type"
+        if t is None:
+            t, src = self._vague_type_of(name), "name"
+        words = _tokens(f"{name} {product_type}")
+        for of, becomes, phrases in self._refine:
+            if t == of and any(_find(words, p) >= 0 for p in phrases):
+                t = becomes
+                break
         colors = list(self.colors_of(name))
         for opt in color_options or []:
             for c in self.colors_of(opt):

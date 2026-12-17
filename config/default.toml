@@ -121,5 +121,7 @@ color_different_multicolor = -0.01
 # The viewer app (backend/) only. Measured on labelled scans at /label/scores (backend/eval_scans.py), 2026-12-05:
 # with ViT-B-32, garment colour ×2 was best. The fashion model already sees colour, and the light centre colour at ×1
 # was best with it (top 3 61 %, first result 32 %); garment colour ×2 dropped it to 46 % and 29 %.
-colour_reader = "centre"         # centre: one colour must cover 55 % of the box centre | garment: attributes.garment_colour
+# 2026-12-16, 36 brands, 189 labelled garments: the fashion model names 62 % of plain colours right, the centre colour
+# 33 %. On the 118 newest labels, right type + colour in the top 3 went from 46 % to 54 %, first result 33 % to 44 %.
+colour_reader = "model"          # model: clip_colour.py | centre: one colour must cover 55 % of the box centre | garment: attributes.garment_colour
 app_colour_scale = 1.0           # the app multiplies the four colour values above by this

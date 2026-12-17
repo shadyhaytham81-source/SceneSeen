@@ -148,3 +148,26 @@ def test_old_crops_nobody_answered_are_deleted(team):
     log._delete_unrated()
     assert set(fake.tables["feedback_items"]) == {(keep,)} and set(fake.files) == {f"{keep}.jpg"}
     assert log.storage_bytes() == len(fake.files[f"{keep}.jpg"])
+
+
+def test_a_piece_of_another_garment_is_kept_out_of_the_scores(team):
+    from fastapi.testclient import TestClient
+
+    from backend import deps
+    from backend.eval_scans import labelled
+    from backend.main import app
+
+    _, make = team
+    log = make("Mona", "a")
+    iid = scan(log)
+    app.dependency_overrides[deps.get_feedback] = lambda: log
+    try:
+        http = TestClient(app)
+        assert http.post(f"/label/items/{iid}", json={"type": "part_of_other", "colour": "red"}).status_code == 400
+        assert http.post(f"/label/items/{iid}", json={"type": "part_of_other", "skip": True}).status_code == 204
+        said = log.truth()[iid]
+        assert (said["type"], said["colour"], said["skip"]) == ("part_of_other", None, True) and labelled(log) == []
+        http.post(f"/label/items/{iid}", json={"skip": True, "type": "skirt"})            # a plain skip keeps no type
+        assert log.truth()[iid]["type"] is None
+    finally:
+        app.dependency_overrides.clear()

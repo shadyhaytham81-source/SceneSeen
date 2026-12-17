@@ -324,6 +324,7 @@ class CatalogueIndex:
             if not folder.exists():
                 continue
             cdn = p.get("image_urls") or []
+            rate = p.get("egp_rate") or 1.0                     # stores that do not sell in EGP (scraper/brands.csv)
             files = sorted((f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in VALID_EXTS), key=lambda f: f.name)
             for i, f in _spread(files, self.photo_cap()):
                 st = f.stat()
@@ -331,9 +332,9 @@ class CatalogueIndex:
                     brand=p.get("brand") or self.brand, product_id=str(p.get("product_id") or handle), handle=handle,
                     name=p.get("name") or handle, category=p.get("category") or p.get("product_type") or "",
                     product_type=p.get("product_type") or "",
-                    price=float(p["price"]) if p.get("price") is not None else None,
-                    compare_at_price=float(p["compare_at_price"]) if p.get("compare_at_price") is not None else None,
-                    currency=p.get("currency") or "EGP", url=p.get("url") or "",
+                    price=round(float(p["price"]) * rate, 2) if p.get("price") is not None else None,
+                    compare_at_price=round(float(p["compare_at_price"]) * rate, 2) if p.get("compare_at_price") is not None else None,
+                    currency="EGP" if p.get("egp_rate") else p.get("currency") or "EGP", url=p.get("url") or "",
                     image_path=f.relative_to(self.brand_dir).as_posix(),
                     image_rel=f.relative_to(images_dir).as_posix() if folder.parent != images_dir
                     else f"{self.brand_dir.name}/{handle}/{f.name}",
