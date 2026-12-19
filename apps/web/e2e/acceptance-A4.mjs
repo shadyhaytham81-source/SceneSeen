@@ -1,0 +1,10 @@
+import * as L from "./acceptance-lib.mjs";
+const BRAND = "2b79e83c-ea12-4d66-b92e-7fb9d2ba7336";
+const b = await L.launch(); const c = await L.ctx(b); const p = await c.newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/control/brands/" + BRAND); await p.waitForTimeout(3000);
+await p.getByText(/^Report/).first().click(); await p.waitForTimeout(1200);
+await L.shot(p, "A08b-run-report-expanded");
+const txt = await p.locator("main").innerText();
+console.log(txt.split("Details")[0]); console.log(txt.split("Recent runs")[1].slice(0, 3500));
+await b.close();

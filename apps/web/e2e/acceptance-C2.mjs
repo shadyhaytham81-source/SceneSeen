@@ -1,0 +1,30 @@
+import * as L from "./acceptance-lib.mjs";
+const b = await L.launch(); const c = await L.ctx(b); const p = await c.newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/studio/upload"); await p.waitForTimeout(3000);
+const m = p.locator("main");
+await m.locator("select").nth(2).selectOption({ label: "Series (episodes)" }); await p.waitForTimeout(500);
+const txt = m.locator("input:not([type=file]):not([type=checkbox]):not([type=date]):not([type=number]), textarea");
+await txt.nth(0).fill("The Office Hour");
+await txt.nth(1).fill("ساعة المكتب");
+await txt.nth(2).fill("Acceptance-test series, fictional. QA run 2026-12-04.");
+const nums = m.locator("input[type=number]"); await nums.nth(0).fill("1"); await nums.nth(1).fill("1");
+await txt.nth(3).fill("Episode 1");
+await txt.nth(4).fill("QA fictional rights holder"); await txt.nth(5).fill("ACC-2026-12-04-OFFICE-HOUR");
+await m.locator("input[type=file]").setInputFiles(L.ROOT + "/data/acceptance/the_office_hour_e1.mp4");
+await m.locator("input[type=checkbox]").check();
+await L.shot(p, "C02-upload-form-filled");
+const t = L.timer();
+await m.getByRole("button", { name: "Upload video" }).click();
+let last = "";
+for (let i = 0; i < 120; i++) { await p.waitForTimeout(2000);
+  const s = (await m.innerText()).replace(/\n+/g, " | ").slice(0, 700);
+  if (s !== last) { last = s; L.log("C upload @" + t(), s.slice(0, 300)); }
+  if (/Queue|Processing|queue/.test(p.url()) || /Open the queue|Processing started|Watch/.test("") ) break;
+  if (i % 5 == 0) await L.shot(p, "C03-upload-progress-" + i, false);
+  if (p.url().includes("/queue") || p.url().includes("/episodes/")) break;
+}
+L.log("C url", p.url(), t());
+await L.shot(p, "C04-after-upload");
+console.log((await m.innerText()).slice(0, 1200));
+await b.close();

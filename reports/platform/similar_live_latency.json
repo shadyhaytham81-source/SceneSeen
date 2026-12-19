@@ -1,0 +1,26 @@
+{
+ "1300": {
+  "scene_6_objects_ms_p50": 28.39137500996003,
+  "scene_p95": 34.0024396951776,
+  "per_object_ms_p50": 4.731895834993338,
+  "insert_s": 1.6,
+  "plain_knn_plan": [
+   "Limit  (cost=74.58..74.64 rows=24 width=24)",
+   "  InitPlan 1 (returns $0)",
+   "    ->  Limit  (cost=0.00..0.03 rows=1 width=18)",
+   "          ->  Seq Scan on product_images product_images_1  (cost=0.00..35.00 rows=1300 width=18)"
+  ]
+ },
+ "20000": {
+  "scene_6_objects_ms_p50": 140.44387499598088,
+  "scene_p95": 166.4982415444683,
+  "per_object_ms_p50": 23.407312499330146,
+  "insert_s": 44.2,
+  "plain_knn_plan": [
+   "Limit  (cost=116.63..118.61 rows=24 width=24)",
+   "  InitPlan 1 (returns $0)",
+   "    ->  Limit  (cost=0.00..0.03 rows=1 width=18)",
+   "          ->  Seq Scan on product_images product_images_1  (cost=0.00..550.00 rows=20000 width=18)"
+  ]
+ }
+}

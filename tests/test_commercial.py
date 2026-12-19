@@ -13,7 +13,7 @@ from sceneseen.commercial.dedup import frame_nms, max_instances, merge_shot_fram
 from sceneseen.commercial.detector import DetectorUnavailable, get_detector
 from sceneseen.commercial.frames import frame_name, frame_time
 from sceneseen.commercial.models import Detection, iou
-from sceneseen.commercial.relevance import commercial_relevance, size_score
+from sceneseen.commercial.relevance import commercial_relevance, hidden_reason, size_score
 from sceneseen.commercial.review import ReviewStore, attach, summarize
 from sceneseen.commercial.scene_context import classify_scenes
 from sceneseen.config import CommercialConfig
@@ -63,10 +63,10 @@ def make_video(tmp_path, n_shots=6, groups=((0, 2, 4), (1, 3, 5)), scenes=None):
 
 
 PHONE = (q("smartphone"), 0.80, [0.40, 0.40, 0.55, 0.70])
-WATCH = (q("wristwatch"), 0.62, [0.20, 0.50, 0.26, 0.58])
+WATCH = (q("wristwatch"), 0.62, [0.20, 0.50, 0.27, 0.58])
 SNEAK = (q("sneakers"), 0.70, [0.30, 0.80, 0.50, 0.95])
 SHOES = (q("shoes"), 0.55, [0.31, 0.80, 0.50, 0.96])           # same box, competing label
-CHAIR_SMALL = (q("chair"), 0.75, [0.00, 0.85, 0.04, 0.93])     # tiny background chair
+CHAIR_SMALL = (q("chair"), 0.75, [0.00, 0.85, 0.07, 0.93])     # small background chair
 WEAK = (q("handbag"), 0.15, [0.6, 0.5, 0.8, 0.8])
 
 
@@ -232,6 +232,17 @@ def test_second_run_uses_cache_and_never_calls_the_model(tmp_path):
     assert shown(second).keys() == shown(first).keys() == {"smartphone", "watch"}
 
 
+def test_identical_frames_share_cold_inference_and_keep_shot_references(tmp_path):
+    cache, info, shots, scenes, unique = make_video(tmp_path)
+    frames = cache / "commercial" / f"frames_{CFG.frame_long_side}"
+    (frames / frame_name(1, 0.5)).write_bytes((frames / frame_name(0, 0.5)).read_bytes())
+    first, det = run(tmp_path, {0: [PHONE]}, video=(cache, info, shots, scenes, unique), include_detections=True)
+    assert first["status"] == "ready"
+    assert det.images == first["summary"]["frames_inferred_now"] == 1
+    assert first["summary"]["frames_reused_now"] == 1 and first["summary"]["frames_from_cache"] == 0
+    assert {shot: [d.shot_id for d in ds] for shot, ds in first["detections"].items()} == {0: [0], 1: [1]}
+
+
 def test_thresholds_and_relevance_changes_do_not_invalidate_detections(tmp_path):
     video = make_video(tmp_path)
     run(tmp_path, {0: [PHONE, WATCH]}, video=video)
@@ -353,6 +364,77 @@ def test_detector_load_failure_is_detector_unavailable(monkeypatch):
         HFDetector(MODELS["owlv2"]).detect([np.zeros((8, 8, 3), np.uint8)], ["watch"])
 
 
+class _Batch(dict):
+    def to(self, device):
+        return self
+
+
+def _tiny_owl(monkeypatch):
+    """A detector around a random, very small OWLv2 (48 px, 3 x 3 patches); no weights are downloaded."""
+    import torch
+    from transformers import Owlv2Config, Owlv2ForObjectDetection
+
+    from sceneseen.commercial.detector import MODELS, HFDetector
+
+    torch.manual_seed(0)
+    small = dict(hidden_size=16, intermediate_size=16, num_hidden_layers=1, num_attention_heads=2)
+    cfg = Owlv2Config(text_config={**small, "vocab_size": 20, "max_position_embeddings": 4}, vision_config={**small, "image_size": 48, "patch_size": 16}, projection_dim=16)
+    det = HFDetector(MODELS["owlv2"], "cpu")
+    det.store_threshold = 0.0
+    det._model, det.device = Owlv2ForObjectDetection(cfg).eval(), "cpu"
+
+    class Proc:
+        def __call__(self, text, images, return_tensors):
+            px = torch.zeros(len(images), 3, 48, 48)
+            for i, im in enumerate(images):
+                a = torch.from_numpy(np.asarray(im).copy()).permute(2, 0, 1) / 255
+                px[i, :, :a.shape[1], :a.shape[2]] = a
+            ids = torch.tensor([[1, 2 + q, 19, 0] for _ in text for q in range(len(text[0]))])
+            return _Batch(input_ids=ids, attention_mask=(ids > 0).long(), pixel_values=px)
+
+        def post_process_grounded_object_detection(self, out, threshold, target_sizes, text_labels):
+            from transformers.image_transforms import center_to_corners_format
+
+            res = []
+            for lo, bx, (h, w), names in zip(out.logits, out.pred_boxes, target_sizes, text_labels):
+                top = lo.max(-1)
+                res.append({"scores": top.values.sigmoid(), "boxes": center_to_corners_format(bx) * max(h, w), "text_labels": [names[i] for i in top.indices]})
+            return res
+
+    det._proc = Proc()
+    return det
+
+
+def test_frames_without_padding_match_the_model_and_fall_back(monkeypatch, caplog):
+    rng = np.random.default_rng(0)
+    square = [rng.integers(0, 255, (48, 48, 3), np.uint8) for _ in range(2)]
+    det = _tiny_owl(monkeypatch)
+    full, fast = det.detect(square, ["watch", "bag"]), det.detect_frames(square, ["watch", "bag"])
+    assert full[0] and [len(x) for x in full] == [len(x) for x in fast]                 # nothing to skip: the same model, the same answer
+    for a, b in zip(full[0] + full[1], fast[0] + fast[1]):
+        assert a[0] == b[0] and a[1] == pytest.approx(b[1], abs=1e-5) and a[2] == pytest.approx(b[2], abs=1e-5)
+    # a transformers release with other internals costs speed, not the analysis
+    monkeypatch.setattr(det, "_forward_unpadded", lambda *a: (_ for _ in ()).throw(AttributeError("moved")))
+    again = det.detect_frames(square, ["watch", "bag"])
+    assert [len(x) for x in again] == [len(x) for x in full] and "cannot skip padding" in caplog.text
+
+
+def test_a_gpu_failure_without_padding_moves_to_the_cpu(monkeypatch):
+    det = _tiny_owl(monkeypatch)
+    inner, seen = det._forward_unpadded, []
+
+    def forward(images, queries):
+        seen.append(det.device)
+        if det.device != "cpu":
+            raise RuntimeError("MPS backend out of memory")
+        return inner(images, queries)
+
+    monkeypatch.setattr(det, "_forward_unpadded", forward)
+    det.device = "mps"
+    frame = np.random.default_rng(0).integers(0, 255, (48, 48, 3), np.uint8)
+    assert det.detect_frames([frame], ["watch", "bag"])[0] and seen == ["mps", "cpu"] and det.device == "cpu"
+
+
 # ---------------------------------------------------------------- attributes, frames, context
 
 def test_dominant_color():
@@ -423,3 +505,17 @@ def test_review_store_precision_and_unicode(tmp_path):
     attached = attach(rec, store.load())
     assert {c["type_id"]: c["review"] for c in attached["scenes"][0]["candidates"]}["smartphone"] == "correct"
     assert attached["scenes"][0]["missed"][0]["label"] == "handbag"
+
+
+def test_episode_review_shows_more_than_a_photo_scan():
+    cfg, box = CommercialConfig(), [0.3, 0.3, 0.6, 0.6]
+    why = lambda t, score, b=box: hidden_reason(T.OBJECTS[t], score, b, 1.0, cfg)
+    assert why("jacket", 0.31) is None and why("jacket", 0.29)              # 0.40 -> 0.30
+    assert why("handbag", 0.41) is None and why("handbag", 0.39)            # 0.50 -> 0.40
+    assert why("watch", 0.54) and why("headphones", 0.64)                   # small and rare types did not change
+    tiny = [0.5, 0.5, 0.57, 0.57]                                           # 0.49 % of the picture
+    assert why("handbag", 0.45, tiny) == "too small in the frame"           # only the lower tier lets it in
+    assert why("handbag", 0.45, [0.5, 0.5, 0.58, 0.58]) is None
+    assert all(why(t, 0.56, tiny) is None for t in ("watch", "jewelry", "eyeglasses", "sunglasses", "handbag"))      # shown before: still shown
+    # nobody reviews a photo scan: its own thresholds stay, and the lower floor does not reach them
+    assert all(o.min_confidence >= 0.40 for o in T.OBJECTS.values())

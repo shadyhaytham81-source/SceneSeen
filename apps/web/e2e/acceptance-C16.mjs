@@ -1,0 +1,22 @@
+import * as L from "./acceptance-lib.mjs";
+const EP = "d5aaca35-a7ce-41a7-a4e0-fbe40b75ad53";
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/studio/review?episode=" + EP); await p.waitForTimeout(4500);
+await p.getByRole("button", { name: "Add object" }).click(); await p.waitForTimeout(1000);
+const d = p.getByRole("dialog");
+await d.locator("select").selectOption({ label: "Fashion: Jacket" });
+await d.locator("input").first().fill("Blazer (added by hand, QA)");
+const nums = d.locator("input[type=number]"); for (const [i, v] of [[0, 38], [1, 36], [2, 64], [3, 78]]) await nums.nth(i).fill(String(v));
+await d.getByRole("button", { name: "Add object" }).click(); await p.waitForTimeout(3000);
+await L.shot(p, "C26-manual-jacket-added");
+const rows = p.locator("main button").filter({ hasText: /Blazer/ }); console.log("blazer rows", await rows.count());
+await rows.first().click().catch(()=>{}); await p.waitForTimeout(1000);
+const cb = p.getByRole("button", { name: /^Confirm/ }).first(); if (await cb.isEnabled()) { await cb.click(); await p.waitForTimeout(1500); }
+await p.goto(L.BASE + "/studio/library/episodes/" + EP); await p.waitForTimeout(3500);
+await p.getByRole("button", { name: "Refresh similar products" }).click(); await p.waitForTimeout(12000);
+await p.goto(L.BASE + "/studio/review?episode=" + EP); await p.waitForTimeout(4500);
+await p.locator("main button").filter({ hasText: /Blazer/ }).first().click(); await p.waitForTimeout(3000);
+const t = await p.locator("main").innerText(); const i = t.indexOf("Similar products"); console.log(t.slice(i, i + 700).replace(/\n+/g, " | "));
+await L.shot(p, "C27-blazer-similar");
+await b.close();

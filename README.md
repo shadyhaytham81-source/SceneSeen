@@ -1,4 +1,19 @@
-# SceneSeen — Phase 1: Video Scene Segmentation
+# SceneSeen
+
+Watch, discover, shop: viewers find the products they see in series and films. This repository holds the whole product.
+
+| Part | Where | Start |
+|---|---|---|
+| Platform API, worker | `backend/` | `python -m backend serve --worker` |
+| Website, studio, brand and admin workspaces | `apps/web` | `pnpm web` |
+| Mobile app | `apps/mobile` | `pnpm mobile` |
+| Video pipeline (below), internal studio | `sceneseen/`, `server/` | `python -m sceneseen --help` |
+
+Setup in five commands: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Demonstration: [docs/DEMO.md](docs/DEMO.md). What works and what does not: [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md). Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Security: [docs/SECURITY.md](docs/SECURITY.md).
+
+---
+
+# Video pipeline (phase 1)
 
 SceneSeen takes a video and returns its **narrative scenes**, not just its camera cuts.
 

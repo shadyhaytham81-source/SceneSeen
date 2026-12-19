@@ -17,6 +17,8 @@ import time
 import unicodedata
 from pathlib import Path
 
+from ..config import CommercialConfig
+
 VERDICTS = ("correct", "wrong")
 
 
@@ -90,12 +92,13 @@ def _prec(rows: list[dict]) -> dict:
     return {"reviewed": c + w, "correct": c, "wrong": w, "precision": round(c / (c + w), 4) if c + w else None}
 
 
-def summarize(gt_dir: Path, min_confidence: float | None = None, min_relevance: float = 0.45,
-              floor: float = 0.40, detector_key: str | None = None) -> dict:
+def summarize(gt_dir: Path, min_confidence: float | None = None, cfg: CommercialConfig = CommercialConfig(),
+              detector_key: str | None = None) -> dict:
     """Precision of reviewed detections under the CURRENT display rules (per-type confidence tiers
-    from the taxonomy, global floor, relevance threshold), overall and broken down. Reviews store
+    from the taxonomy, global floor, minimum area, relevance threshold), overall and broken down. Reviews store
     each detection's confidence and relevance, so a different rule can be evaluated on the same
     reviews without watching anything again: pass `min_confidence` to try a flat threshold."""
+    from .relevance import hidden_reason
     from .taxonomy import OBJECTS
 
     rows, missed, videos = [], 0, 0
@@ -113,9 +116,10 @@ def summarize(gt_dir: Path, min_confidence: float | None = None, min_relevance: 
             rows.append({**r, "video": data.get("video", p.stem)})
 
     def shown(r, flat=None):
-        tier = OBJECTS[r["type_id"]].min_confidence if r["type_id"] in OBJECTS else 1.0
-        need = flat if flat is not None else max(floor, tier or 0.0)
-        return r["detection_confidence"] >= need and r["commercial_relevance"] >= min_relevance
+        if flat is not None:
+            return r["detection_confidence"] >= flat and r["commercial_relevance"] >= cfg.min_relevance
+        obj = OBJECTS.get(r["type_id"])
+        return obj is not None and hidden_reason(obj, r["detection_confidence"], r["box"], r["commercial_relevance"], cfg) is None
 
     disp = [r for r in rows if shown(r, min_confidence)]
     out = {"videos": videos, "missed_reported": missed, "all_reviewed": _prec(rows), "displayed": _prec(disp),

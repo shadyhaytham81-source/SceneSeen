@@ -1,0 +1,10 @@
+data
+.venv
+node_modules
+**/node_modules
+.git
+apps
+packages
+reports
+ground_truth
+.env*

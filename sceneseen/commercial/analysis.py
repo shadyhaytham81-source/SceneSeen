@@ -33,9 +33,9 @@ from . import frames as F
 from . import taxonomy as T
 from .attributes import dominant_color
 from .dedup import frame_nms, max_instances, merge_shot_frames, scene_groups
-from .detector import MODELS, DetectorUnavailable, get_detector
+from .detector import MODELS, PAD_PATCHES, DetectorUnavailable, get_detector
 from .models import Candidate, Detection
-from .relevance import commercial_relevance
+from .relevance import commercial_relevance, episode_threshold, hidden_reason
 
 log = logging.getLogger(__name__)
 SCHEMA = 1
@@ -47,6 +47,8 @@ def detector_key(cfg: CommercialConfig) -> str:
     spec = MODELS.get(cfg.detector)
     src = [SCHEMA, cfg.detector, spec.model_id if spec else "?", spec.prompt_template if spec else "?",
            round(max(cfg.store_threshold, spec.native_threshold if spec else 0), 4), T.prompts_hash()]
+    if spec and spec.family == "owlv2":
+        src.append(f"unpadded+{PAD_PATCHES}")
     return hashlib.sha1(json.dumps(src).encode()).hexdigest()[:12]
 
 
@@ -117,7 +119,7 @@ def status_only(cache_dir: Path, cfg: CommercialConfig, unique: dict) -> dict:
 def analyze(cache_dir: Path, info: VideoInfo, shots: list[Shot], scenes: list[dict], unique: dict,
             cfg: CommercialConfig, clip: np.ndarray | None = None, clip_model: tuple[str, str] | None = None,
             cache_root: Path | None = None, detector=None, allow_inference: bool = True,
-            progress: Progress | None = None) -> dict:
+            progress: Progress | None = None, include_detections: bool = False) -> dict:
     """Commercial analysis of one video. Never raises for model problems: returns
     status = "ready" | "partial" | "not_run" | "unavailable" with a human-readable reason."""
     t0 = time.perf_counter()
@@ -147,7 +149,13 @@ def analyze(cache_dir: Path, info: VideoInfo, shots: list[Shot], scenes: list[di
     # 2. detections: cache first, model only for frames never seen with this detector key
     key = detector_key(cfg)
     cache = DetectionCache(cdir, key)
-    todo = [k for k in paths if hashes[k] not in cache.data]
+    # The cache already identifies frames by content. Within a cold pass, give
+    # the detector each unseen hash once and keep all original shot references.
+    pending = [k for k in paths if hashes[k] not in cache.data]
+    representative = {}
+    for k in pending:
+        representative.setdefault(hashes[k], k)
+    todo = list(representative.values())
     spec = MODELS.get(cfg.detector)
     model_info = {"name": spec.model_id if spec else cfg.detector, "family": spec.family if spec else None,
                   "license": spec.license if spec else None, "detector_key": key}
@@ -170,7 +178,7 @@ def analyze(cache_dir: Path, info: VideoInfo, shots: list[Shot], scenes: list[di
                 if not images:
                     continue
                 tb = time.perf_counter()
-                results = det.detect(images, prompts)
+                results = getattr(det, "detect_frames", det.detect)(images, prompts)
                 per = (time.perf_counter() - tb) / len(images)
                 for k, res in zip(chunk, results):
                     cache.data[hashes[k]] = {"seconds": round(per, 4), "dets": [
@@ -244,9 +252,8 @@ def analyze(cache_dir: Path, info: VideoInfo, shots: list[Shot], scenes: list[di
                 best = max(grp["detections"], key=lambda d: (d.score, d.area))
                 occ = grp["occurrences"]
                 rel, factors = commercial_relevance(obj, best.box, len(occ))
-                need = max(cfg.min_confidence, obj.min_confidence or 0.0)
-                hidden = ("low detector confidence" if best.score < need
-                          else "low commercial relevance" if rel < cfg.min_relevance else None)
+                need = episode_threshold(obj, cfg)
+                hidden = hidden_reason(obj, best.score, best.box, rel, cfg)
                 color = None
                 if cfg.describe_colors and obj.describe_color and hidden is None:
                     color = _color_of(best, paths, color_cache)
@@ -288,11 +295,15 @@ def analyze(cache_dir: Path, info: VideoInfo, shots: list[Shot], scenes: list[di
         "categories": [{"id": c.id, "name": c.name, "icon": c.icon} for c in T.CATEGORIES.values()],
         "summary": {"scenes": len(out_scenes), "original_shots": len(shots), "unique_shots": len(reps),
                     "frames_needed": n_frames, "frames_analysed": sum(1 for k in paths if hashes[k] in cache.data),
-                    "frames_inferred_now": inferred, "frames_from_cache": max(0, len(paths) - len(todo)),
+                    "frames_inferred_now": inferred, "frames_from_cache": len(paths) - len(pending),
+                    "frames_reused_now": sum(hashes[k] in cache.data for k in pending) - inferred,
                     "frames_skipped": skipped, "candidates_shown": n_shown, "candidates_hidden": n_hidden,
                     "inference_avoided_by_unique_shots": len(shots) - len(reps),
                     "mean_seconds_per_frame": round(float(np.mean(seconds)), 4) if seconds else None},
         "timings": timings, "scenes": out_scenes,
+        # every separate detection (after NMS) per analysed shot: the platform builds individual object instances from
+        # these, because `scenes[].candidates` deliberately holds one entry per TYPE
+        **({"detections": {sid: ds for sid, ds in dets_by_shot.items()}} if include_detections else {}),
     }
 
 

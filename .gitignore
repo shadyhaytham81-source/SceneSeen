@@ -54,6 +54,9 @@ garment_boxes.json
 crop_inspection.jpg
 matches.json
 
+# ---------- acceptance-run screenshots: kept on this computer (third-party catalogue photos)
+docs/acceptance/
+
 # ---------- generated reports
 # Evaluation tables/JSON are small and part of the project record -> tracked.
 # Error strips are frames from copyrighted films -> never committed.
@@ -116,3 +119,12 @@ yarn-error.log*
 
 # ---------- milestone documents (SRS, slides, diagrams): kept on the team drive / Overleaf
 milestone */
+
+# ---------- web app
+.next/
+next-env.d.ts
+playwright-report/
+test-results/
+.next-e2e/
+# every separate Next.js output folder (qa, brands, ops, audit, ...)
+.next-*/

@@ -90,14 +90,64 @@ def cuts_to_shots(cuts: list[int], n_frames: int, fps: float, duration: float) -
 
 # ---------------------------------------------------------------- detectors
 
+def use_2d_convolutions(model):
+    """TransNetV2's 3D convolutions are all 1x3x3 (space) or 3x1x1 (time), so the same weights fit 2D convolutions.
+    Apple GPUs ran the 3D version slower than the CPU; the 2D version gives the CPU's numbers (within 1e-6) and is
+    several times faster there. On the CPU itself both take the same time, so it keeps the original."""
+    from torch import nn
+
+    class Flat(nn.Module):
+        def __init__(self, c):
+            super().__init__()
+            (kt, kh, kw), (pt, ph, pw), (dt, dh, dw) = c.kernel_size, c.padding, c.dilation
+            self.space = kt == 1
+            k, pad, dil = ((kh, kw), (ph, pw), (dh, dw)) if self.space else ((kt, 1), (pt, 0), (dt, 1))
+            self.conv = nn.Conv2d(c.in_channels, c.out_channels, k, padding=pad, dilation=dil, bias=c.bias is not None)
+            self.conv.weight = nn.Parameter(c.weight.detach().squeeze(2) if self.space else c.weight.detach().squeeze(4))
+            self.conv.bias = c.bias
+
+        def forward(self, x):
+            b, c, t, h, w = x.shape
+            if self.space:
+                y = self.conv(x.transpose(1, 2).reshape(b * t, c, h, w))
+                return y.reshape(b, t, -1, h, w).transpose(1, 2)
+            return self.conv(x.reshape(b, c, t, h * w)).reshape(b, -1, t, h, w)
+
+    def plain(c):
+        return (c.stride == (1, 1, 1) and c.groups == 1 and c.padding_mode == "zeros" and not isinstance(c.padding, str)
+                and ((c.kernel_size[0] == 1 and c.padding[0] == 0) or (c.kernel_size[1:] == (1, 1) and c.padding[1:] == (0, 0))))
+
+    for parent in list(model.modules()):
+        for name, child in list(parent.named_children()):
+            if isinstance(child, nn.Conv3d) and plain(child):
+                setattr(parent, name, Flat(child))
+    return model
+
+
 def _detect_transnet(info: VideoInfo, cfg: ShotsConfig) -> tuple[list[int], int, np.ndarray]:
     import torch
     from transnetv2_pytorch import TransNetV2
 
-    frames = np.stack(list(iter_frames(info.path, 48, 27)))  # [N, 27, 48, 3]
-    model = TransNetV2(device=cfg.transnet_device)
-    with torch.no_grad():
-        single, _ = model.predict_frames(torch.from_numpy(frames).to(model.device), quiet=True)
+    from .features import resolve_device
+
+    frames = torch.from_numpy(np.stack(list(iter_frames(info.path, 48, 27))))  # [N, 27, 48, 3]
+
+    def predict(device: str):
+        model = TransNetV2(device="cpu")
+        if device != "cpu":
+            model = use_2d_convolutions(model).to(device)
+            model.device = torch.device(device)
+        with torch.no_grad():
+            return model.predict_frames(frames.to(model.device), quiet=True)[0]
+
+    device = resolve_device(cfg.transnet_device)
+    try:
+        single = predict(device)
+    except RuntimeError:
+        if device == "cpu":
+            raise
+        log.warning("shot detection failed on %s; using the CPU", device, exc_info=True)
+        single = predict("cpu")
     pred = single.cpu().numpy().astype(np.float32)
     return predictions_to_cuts(pred, cfg.transnet_threshold), len(frames), pred
 

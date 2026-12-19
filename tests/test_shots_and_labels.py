@@ -157,3 +157,40 @@ def test_manifest_and_splits_are_not_labels(tmp_path):
     (gt / "videos_manifest.json").write_text(json.dumps({"videos": []}), encoding="utf-8")
     (gt / "splits.json").write_text(json.dumps({"dev": ["a"], "test": []}), encoding="utf-8")
     assert [s for s, *_ in labelled_videos(gt, vids)] == ["a"]
+
+
+def test_2d_convolutions_match_the_original_shot_model():
+    torch = pytest.importorskip("torch")
+    TransNetV2 = pytest.importorskip("transnetv2_pytorch").TransNetV2
+    from sceneseen.shots import use_2d_convolutions
+
+    rng = np.random.default_rng(0)
+    shots = rng.integers(0, 255, (4, 1, 27, 48, 3), dtype=np.uint8)
+    frames = torch.from_numpy(np.concatenate([np.repeat(s, 30, axis=0) for s in shots]))
+    flat = use_2d_convolutions(TransNetV2(device="cpu"))
+    assert not [m for m in flat.modules() if isinstance(m, torch.nn.Conv3d)]
+    with torch.no_grad():
+        before = TransNetV2(device="cpu").predict_frames(frames, quiet=True)[0].numpy()
+        after = flat.predict_frames(frames, quiet=True)[0].numpy()
+    assert np.abs(before - after).max() < 1e-5
+    cuts = predictions_to_cuts(before, 0.5)
+    assert cuts and predictions_to_cuts(after, 0.5) == cuts
+
+
+def test_shot_detection_falls_back_to_the_cpu_when_the_gpu_fails(monkeypatch, caplog):
+    pytest.importorskip("transnetv2_pytorch")
+    from types import SimpleNamespace
+
+    from sceneseen import features, shots
+    from sceneseen.config import ShotsConfig
+
+    def broken(model):
+        raise RuntimeError("out of memory")
+
+    frames = [np.full((27, 48, 3), v, np.uint8) for v in [0] * 30 + [255] * 30]
+    monkeypatch.setattr(shots, "iter_frames", lambda *a: iter(frames))
+    monkeypatch.setattr(features, "resolve_device", lambda device: "mps")
+    monkeypatch.setattr(shots, "use_2d_convolutions", broken)
+    cuts, n, _ = shots._detect_transnet(SimpleNamespace(path="unused"), ShotsConfig())
+    assert (cuts, n) == ([30], 60)
+    assert "using the CPU" in caplog.text

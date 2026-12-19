@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Concept preview: Shop the scene on a partner player</title>
+<style>
+  :root { --canvas:#090909; --surface:#141416; --raised:#222224; --hair:#2e2e31; --text:#f3efe8; --muted:#a39e96; --gold:#f2b544; --ink:#1a1408; --ease:cubic-bezier(.22,1,.36,1); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--canvas); color: var(--text); font: 16px/1.5 Inter, "Inter Variable", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100dvh; display: grid; align-content: center; justify-items: center; padding: 1rem; gap: 1rem; overflow-x: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .player { position: relative; width: min(100%, 1180px); aspect-ratio: 16/9; background: #000; border-radius: 6px; overflow: hidden; isolation: isolate; }
+  .player > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+  .top, .bot { position: absolute; inset-inline: 0; pointer-events: none; }
+  .top { top: 0; height: 28%; background: linear-gradient(180deg, rgb(0 0 0 / .75), transparent); }
+  .bot { bottom: 0; height: 45%; background: linear-gradient(0deg, rgb(0 0 0 / .85), transparent); }
+  .head { position: absolute; top: 3.5%; inset-inline-start: 3%; max-width: 62%; display: grid; gap: .2rem; }
+  .qrbox { position: absolute; top: 3.5%; inset-inline-end: 3%; width: clamp(4.5rem, 15%, 8.5rem); background: #fff; color: #090909; padding: .45rem; border-radius: 12px; display: grid; gap: .25rem; font-size: .62rem; font-weight: 700; text-align: center; }
+  .qrbox[hidden] { display: none; } .qrbox img { width: 100%; height: auto; display: block; position: static; }
+  .qrtoggle { font-size: .72rem; font-weight: 700; letter-spacing: .06em; border-radius: 8px; }
+  .qrtoggle[aria-pressed=true] { background: var(--text); color: var(--canvas); }
+  .head .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1rem; min-width: 0; }
+  .brand { font-weight: 800; letter-spacing: .06em; font-size: clamp(.9rem, 2vw, 1.25rem); }
+  .title { color: rgb(243 239 232 / .8); font-size: clamp(.7rem, 1.4vw, .95rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .concept { font-size: .6rem; letter-spacing: .24em; font-weight: 700; text-transform: uppercase; color: var(--gold); }
+  /* one stack from the bottom: pill, then controls, then the clear subtitle strip. Nothing can overlap. */
+  .stack { position: absolute; inset-inline: 3%; bottom: 0; display: grid; gap: 0; }
+  .pillrow { display: flex; justify-content: flex-end; }
+  .controls { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+  .controls button { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+  .bar { position: relative; flex: 1; min-width: 0; height: 44px; display: grid; align-items: center; }
+  .bar input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; cursor: pointer; }
+  .bar input::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--text) var(--p, 0%), rgb(255 255 255 / .28) var(--p, 0%)); }
+  .bar input::-moz-range-track { height: 3px; border-radius: 3px; background: rgb(255 255 255 / .28); }
+  .bar input::-moz-range-progress { height: 3px; background: var(--text); }
+  .bar input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--text); margin-top: -4.5px; }
+  .bar input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--text); }
+  #clock { font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .subs { height: clamp(1rem, 9%, 3rem); }                  /* the subtitle strip stays clear */
+  .shop { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.25rem; border-radius: 999px; background: var(--gold); color: var(--ink); font-weight: 750; font-size: clamp(.8rem, 1.5vw, 1rem); transition: transform .15s var(--ease), filter .15s; }
+  .shop:hover { filter: brightness(1.08); } .shop:active { transform: scale(.97); }
+  .panel { position: absolute; top: 0; bottom: 0; inset-inline-end: 0; width: min(38%, 460px); min-width: 320px; background: var(--surface); border-inline-start: 1px solid var(--hair); padding: clamp(1rem, 4%, 2.5rem); display: grid; align-content: start; gap: 1rem; overflow-y: auto; transform: translateX(0); animation: in .3s var(--ease) both; z-index: 5; }
+  [dir=rtl] .panel { animation-name: in-rtl; }
+  .panel[hidden] { display: none; }
+  /* the picture moves aside with its whole frame visible; it is never covered or cut by the panel */
+  .player > img { transition: width .28s cubic-bezier(.2,.8,.2,1); }
+  @media (min-width: 901px) { .player:has(.panel:not([hidden])) > img { width: calc(100% - max(320px, min(38%, 460px))); object-fit: contain; } }
+  @media (prefers-reduced-motion: reduce) { .player > img { transition: none; } }
+  .kick { font-size: .7rem; letter-spacing: .28em; font-weight: 700; color: var(--gold); text-transform: uppercase; }
+  h1, h2 { letter-spacing: -.03em; line-height: 1.05; }
+  .panel h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 680; }
+  .item { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; align-items: center; padding: .75rem; border-radius: 16px; background: var(--raised); color: inherit; text-decoration: none; min-height: 44px; }
+  .item img { position: static; width: 5.5rem; height: 5.5rem; border-radius: 12px; background: #fff; object-fit: cover; }
+  .pill { display: inline-block; padding: .15rem .6rem; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: .72rem; font-weight: 700; }
+  .name { font-weight: 700; } .sub { font-size: .8rem; color: var(--muted); }
+  .quiet { min-height: 44px; border: 1px solid rgb(255 255 255 / .25); border-radius: 999px; padding: 0 1.25rem; font-weight: 650; justify-self: start; }
+  .quiet:hover { border-color: rgb(255 255 255 / .6); }
+  .note { max-width: 1180px; width: 100%; font-size: .8rem; color: var(--muted); }
+  @keyframes in { from { transform: translateX(8%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes in-rtl { from { transform: translateX(-8%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes up { from { transform: translateY(8%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (max-width: 640px) {
+    .panel { top: auto; bottom: 0; inset-inline: 0; width: 100%; max-height: 82%; border-inline-start: 0; border-top: 1px solid var(--hair); border-radius: 24px 24px 0 0; animation-name: up; }
+    .player { border-radius: 0; margin-inline: -1rem; width: calc(100% + 2rem); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<!-- Concept preview. The picture is the real frame for the current time from the public API; there is no video file.
+     QR overlay: not included. A scannable code needs a QR image, and none is served publicly yet. -->
+<div class="player" id="player" aria-label="Concept player">
+  <img id="pic" alt="" hidden>
+  <div class="top"></div><div class="bot"></div>
+  <div class="head"><div class="line"><span class="brand">LUMO PLAY</span><span class="title" id="title">Loading</span></div><p class="concept">Concept preview · fictional platform</p></div>
+  <div class="qrbox" id="qrbox" hidden><img id="qrimg" alt="QR code that opens this episode on SceneSeen"><span>Scan with SceneSeen</span></div>
+  <div class="stack">
+    <div class="pillrow"><button class="shop" id="shop" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>Shop the scene</button></div>
+    <div class="controls">
+      <button id="play" type="button" aria-label="Play">&#9654;</button>
+      <div class="bar"><input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="Seek" aria-valuetext="0:00"></div>
+      <button class="qrtoggle" id="qrt" type="button" aria-pressed="false" aria-label="Show the QR code" hidden>QR</button>
+      <span id="clock" dir="ltr">0:00 / 0:00</span>
+    </div>
+    <div class="subs" aria-hidden="true"></div>
+  </div>
+  <section class="panel" id="panel" role="dialog" aria-label="In this scene" hidden>
+    <p class="kick">In this scene</p>
+    <h2 id="count">0 products</h2>
+    <div id="items" style="display:grid;gap:.75rem"></div>
+    <button class="quiet" id="resume" type="button">Continue watching</button>
+  </section>
+</div>
+<p class="note" id="note" role="status">Concept preview. Frames come from the public SceneSeen API. No video is played.</p>
+<script>
+(async function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var pic = $("pic"), seek = $("seek"), clock = $("clock"), play = $("play"), shop = $("shop"), panel = $("panel"), items = $("items");
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  var ep, frames = [], time = 0, dur = 0, timer = null, wasPlaying = false;
+  async function get(p) { var r = await fetch("/api/proxy" + p); if (!r.ok) throw new Error(p); return r.json(); }
+  try {
+    var shows = await get("/shows?limit=1");
+    var detail = await get("/shows/" + encodeURIComponent(shows.items[0].slug));
+    var line = detail.seasons.flatMap(function (s) { return s.episodes; })[0];
+    ep = await get("/episodes/" + line.id);
+    $("title").textContent = (detail.title || "") + " · S" + ep.season + " E" + ep.number;
+  } catch (e) { $("note").textContent = "Could not load the demo episode. Is the API running?"; $("title").textContent = "Unavailable"; return; }
+  dur = ep.duration || (ep.scenes.length ? ep.scenes[ep.scenes.length - 1].end : 0);
+  ep.scenes.forEach(function (s) {
+    if (s.thumb_url) frames.push({ t: s.start, u: s.thumb_url });
+    s.objects.forEach(function (o) { o.spots.forEach(function (p) { frames.push({ t: p.time, u: p.frame_url }); }); });
+  });
+  frames.sort(function (a, b) { return a.t - b.t; });
+  seek.max = String(Math.floor(dur)); shop.hidden = false;
+  // optional QR overlay: the code comes from the public API (published episodes only); if it is not there, the toggle stays hidden
+  var qrt = $("qrt"), qrbox = $("qrbox"), qrimg = $("qrimg");
+  qrimg.addEventListener("load", function () { qrt.hidden = false; });
+  qrimg.src = "/api/proxy/episodes/" + encodeURIComponent(ep.id) + "/qr.svg";
+  qrt.addEventListener("click", function () { var on = qrt.getAttribute("aria-pressed") !== "true"; qrt.setAttribute("aria-pressed", String(on)); qrbox.hidden = !on; });
+  function sceneAt(t) { return ep.scenes.find(function (s) { return t >= s.start && t < s.end; }) || ep.scenes[ep.scenes.length - 1]; }
+  function render() {
+    var f = frames[0]; frames.forEach(function (x) { if (x.t <= time) f = x; });
+    if (f && pic.getAttribute("src") !== f.u) { pic.src = f.u; pic.hidden = false; }
+    seek.value = String(Math.floor(time)); seek.style.setProperty("--p", (dur ? time / dur * 100 : 0) + "%"); seek.setAttribute("aria-valuetext", fmt(time));
+    clock.textContent = fmt(time) + " / " + fmt(dur);
+    if (!panel.hidden) fillPanel();
+  }
+  function price(p) { if (p.price == null) return ""; try { return new Intl.NumberFormat("en", { style: "currency", currency: p.currency, maximumFractionDigits: 0 }).format(p.price); } catch (e) { return p.price + " " + p.currency; } }
+  function fillPanel() {
+    var s = sceneAt(time), ex = s.objects.filter(function (o) { return o.exact; });
+    $("count").textContent = ex.length + (ex.length === 1 ? " product" : " products");
+    items.textContent = "";
+    ex.forEach(function (o) {
+      var p = o.exact.product, a = document.createElement("a");
+      a.className = "item"; a.target = "_blank"; a.rel = "noopener"; a.href = "/products/" + p.id + "?e=" + ep.id + "&l=exact";
+      var im = document.createElement("img"); im.alt = ""; if (p.image_url) im.src = p.image_url;
+      var d = document.createElement("div"), pill = document.createElement("span"), n = document.createElement("div"), sub = document.createElement("div");
+      pill.className = "pill"; pill.textContent = "Exact match"; n.className = "name"; n.textContent = p.title; sub.className = "sub"; sub.textContent = p.brand.name + " · " + price(p);
+      d.append(pill, n, sub); a.append(im, d); items.append(a);
+    });
+    if (!ex.length) { var m = document.createElement("p"); m.className = "sub"; m.textContent = "Nothing confirmed in this scene yet."; items.append(m); }
+  }
+  function setPlaying(on) { clearInterval(timer); play.innerHTML = on ? "&#10074;&#10074;" : "&#9654;"; play.setAttribute("aria-label", on ? "Pause" : "Play"); if (on) timer = setInterval(function () { time += 0.25; if (time >= dur) { time = 0; } render(); }, 250); }
+  var playing = false;
+  play.addEventListener("click", function () { playing = !playing; setPlaying(playing); });
+  seek.addEventListener("input", function () { time = Number(seek.value); render(); });
+  shop.addEventListener("click", function () { wasPlaying = playing; playing = false; setPlaying(false); panel.hidden = false; fillPanel(); shop.setAttribute("aria-expanded", "true"); $("resume").focus(); });
+  function close() { panel.hidden = true; shop.setAttribute("aria-expanded", "false"); shop.focus(); if (wasPlaying) { playing = true; setPlaying(true); } }
+  $("resume").addEventListener("click", close);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) close(); });
+  render();
+})();
+</script>
+</body>
+</html>

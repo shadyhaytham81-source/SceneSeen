@@ -1,0 +1,11 @@
+import * as L from "./acceptance-lib.mjs";
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/control/catalogue"); await p.waitForTimeout(3500);
+await p.getByPlaceholder(/Search title or SKU/).fill("Kanaba Round"); await p.waitForTimeout(3000);
+await p.getByText("Kanaba Round Sunglasses").first().click(); await p.waitForTimeout(2000);
+await p.getByLabel(/Note \(kept/).fill("QA acceptance: unpublish test").catch(async () => { await p.locator("main textarea, main input").last().fill("QA acceptance: unpublish test"); });
+const t = L.timer(); await p.getByRole("button", { name: "Unpublish", exact: true }).click(); await p.waitForTimeout(3000);
+L.log("E unpublish", t()); await L.shot(p, "E03-unpublished");
+const tx = await p.locator("main").innerText(); console.log(tx.match(/Publication · \w+[^\n]*/g));
+await b.close();

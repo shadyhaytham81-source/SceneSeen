@@ -190,8 +190,7 @@ def cmd_commercial_report(args, cfg) -> int:
     """Precision of reviewed commercial detections (from ground_truth/commercial_reviews/)."""
     from .commercial import review
 
-    rep = review.summarize(cfg.paths.ground_truth_dir, args.min_confidence, cfg.commercial.min_relevance,
-                           cfg.commercial.min_confidence)
+    rep = review.summarize(cfg.paths.ground_truth_dir, args.min_confidence, cfg.commercial)
     d = rep["displayed"]
     if not rep["all_reviewed"]["reviewed"]:
         print("No reviews yet. In the web app: Developer mode → Commercial Objects → mark detections Correct / Wrong.")

@@ -1,0 +1,74 @@
+.prem .screen{position:relative;display:grid;align-items:center;min-height:clamp(455px,39vw,740px);margin-bottom:1.4rem;isolation:isolate}
+.prem .picture{position:absolute;right:0;width:89%;aspect-ratio:2.388;animation:openFilm .48s ease-out}
+.prem .picture :is(video,picture img){width:100%;height:100%;position:absolute;object-fit:cover}
+.prem .intro .picture:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--color-bg,#090909),transparent 39%),linear-gradient(0deg,var(--color-bg,#090909),transparent 25%);pointer-events:none}
+.prem .billing{position:relative;pointer-events:none;display:grid;justify-items:start;gap:1.4rem;padding-inline:5vw;width:39%;direction:inherit}
+.prem .billing button{pointer-events:auto;min-height:48px}
+.prem .billing h1{font-size:clamp(5rem,8.4vw,11rem);max-width:5ch;line-height:.91;animation:openFilm .4s ease-out}
+.prem:dir(rtl) .billing{margin-right:auto;align-items:start}
+.prem:dir(rtl) .billing h1{line-height:1.23;font-size:6.5vw;max-width:none}
+.prem .spot,.prem .exit{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;border-radius:3rem}
+.prem .spot{width:44px;height:44px;background:var(--color-gold);color:#171109;transform:translate(-50%,-50%);box-shadow:0 0 0 7px #f2b54444;transition:box-shadow .22s}
+.prem .spot:hover,.prem .spot[aria-pressed=true]{box-shadow:0 0 0 6px #f2b54455,0 0 0 8px #f2b544aa}
+.prem .spot span,.prem .exit{color:white;background:#0c0c0cdb;border:1px solid #ffffff36;padding:.55rem .82rem;font-size:.8rem;gap:.4rem}
+.prem .spot span{position:absolute;left:calc(100% + 12px);width:max-content;border-radius:9px}
+.prem .spot span.west{right:calc(100% + 12px);left:auto}
+.prem .exit{top:1rem;right:4%}
+.prem :is(.playing,.paused) .picture{position:relative;width:100%}
+.prem :is(.capture,.results){grid-template-columns:1fr minmax(340px,30%);padding:2rem 4vw;gap:2vw;direction:ltr}
+.prem :is(.capture,.results) .picture{width:100%;position:relative;border-radius:14px;overflow:hidden}
+.prem :is(.capture,.results) .exit{left:4%;right:auto}
+.prem aside{display:grid;align-content:center;gap:1rem;padding-top:2rem}
+[dir=rtl] .prem aside{direction:rtl}
+.prem .option{display:grid;align-items:center;grid-template-columns:26% 1fr auto;gap:1rem;background:#ffffff09;border:1px solid #ffffff16;border-radius:14px;padding:.5rem .9rem .5rem .5rem;font-size:.93rem;animation:openFilm .35s ease-out;transition:background .2s}
+.prem .option img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:9px}
+.prem .option:hover{background:#ffffff15}
+.prem .option small{color:var(--color-muted);letter-spacing:.1em}
+.prem .reel{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.prem .reel button{text-align:start;font-weight:550}
+.prem .reel img{border-radius:12px;width:100%;aspect-ratio:1.85;object-fit:cover;margin-bottom:.6rem;transition:filter .25s}
+.prem .reel button:hover img{filter:brightness(1.25)}
+.prem .reel [aria-pressed=true] img{outline:2px solid var(--color-gold);outline-offset:3px}
+.prem .brackets{position:absolute;inset:6%;border:3px solid var(--color-gold);border-radius:20px;clip-path:polygon(0 0,12% 0,12% 18%,88% 18%,88% 0,100% 0,100% 100%,88% 100%,88% 82%,12% 82%,12% 100%,0 100%)}
+.prem .brackets i{position:absolute;width:100%;height:2px;background:#ffdf95;box-shadow:0 0 20px 6px #ffc56955;animation:shutter .64s ease-in-out}
+@keyframes shutter{from{top:0}to{top:100%}}
+@keyframes openFilm{from{opacity:.25;translate:0 6px}to{opacity:1;translate:0 0}}
+@media(max-width:1000px){
+.prem .screen,.prem :is(.capture,.results){display:block;min-height:0;padding:0}
+.prem .picture{position:relative;width:100%}
+.prem .intro .picture:after{background:linear-gradient(0deg,#090909,transparent 25%)}
+.prem .billing,.prem aside{padding:1.4rem 5%;width:auto;gap:1rem}
+.prem .billing h1,.prem:dir(rtl) .billing h1{max-width:none;font-size:clamp(3.1rem,12vw,6rem)}
+.prem .spot{width:35px;height:35px}
+.prem .spot span{font-size:.7rem;padding:.35rem}
+.prem :is(.results,.capture) .spot span{display:none}
+.prem .reel{grid-template-columns:repeat(2,1fr)}
+.prem .exit{top:.35rem;padding:.35rem .6rem}
+}
+@media(prefers-reduced-motion:reduce){.prem *{animation:none!important;transition:none!important}}
+.prem .screen {scroll-margin-top:72px} .prem [hidden]{display:none!important}
+.prem .screen.giza{display:grid;min-height:clamp(510px,43vw,850px);overflow:hidden}
+.giza-photo,.giza-photo:after{position:absolute;inset:0}
+.giza-photo img{width:100%;height:100%;object-fit:cover;object-position:52% 28%;animation:openFilm .65s ease-out}
+.giza-photo:after{content:"";background:linear-gradient(90deg,#090909bb,transparent 50%),linear-gradient(transparent 72%,#090909)}
+.cover-copy{position:relative;margin-inline:5%;padding:40px 0;justify-self:start;animation:openFilm .5s ease-out}
+.cover-copy h1{font-size:clamp(78px,7.35vw,148px);line-height:.95;margin:24px 0 34px;letter-spacing:-.055em}
+.cover-copy .kicker{color:#f2b544}
+.cover-copy .kicker:before{content:"";display:inline-block;vertical-align:middle;width:32px;height:2px;margin-inline-end:12px;background:currentColor}
+.cover-copy .btn-quiet{background:#1515159c;backdrop-filter:blur(12px)}
+.cover-copy :is(a,button){min-height:50px;padding-inline:22px}
+.prem:dir(rtl) .giza-photo:after{background:linear-gradient(-90deg,#090909e6,transparent 36%),linear-gradient(transparent 75%,#090909)}
+.cover-copy:lang(ar) h1{line-height:1.18;font-size:7vw;margin:12px 0 24px}
+@media(min-width:801px){.prem .reel{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:800px){
+.prem .screen.giza{min-height:0;display:block}
+.giza-photo{display:block;position:relative;height:clamp(325px,47svh,520px)}
+.giza-photo img{object-position:56% center}
+.prem .giza-photo:after,.prem:dir(rtl) .giza-photo:after{background:linear-gradient(transparent 53%,#090909)}
+.cover-copy{margin-top:-90px;padding:0 0 12px}
+.cover-copy h1,.cover-copy:lang(ar) h1{font-size:clamp(48px,13vw,76px);margin:14px 0 22px}
+.cover-copy h1 br:first-of-type{display:none}
+.cover-copy :is(a,button){padding-inline:13px;font-size:13px;min-height:46px}
+.prem .reel{display:flex;overflow-x:auto;padding:6px;scroll-snap-type:x proximity}
+.prem .reel button{flex:0 0 58%;scroll-snap-align:center}
+}

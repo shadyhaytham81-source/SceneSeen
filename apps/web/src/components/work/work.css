@@ -1,0 +1,32 @@
+.work-frame { --rail-width: 15.5rem; }
+.work-cut { --rail-width: 13.5rem; }
+.work-frame .rail-group { margin: .9rem .75rem .3rem; font: 500 .625rem/1.4 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--color-muted); }
+.work-frame .rail-item { gap: .6rem; padding-left: .85rem; }
+.work-frame .rail-item:before { display: none; }
+.work-frame .rail-item:hover, .work-frame .rail-item[aria-current] { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.work-frame .rail-item[aria-current] { background: color-mix(in srgb, var(--color-gold) 10%, transparent); }
+.work-cut .rail-item { border-radius: 5px; font-size: .8125rem; }
+.work-cut .rail-item[aria-current] { box-shadow: inset 2px 0 var(--color-gold); }
+.work-frame .rail-space { color: var(--color-muted); font-size: .8125rem; }
+.work-frame #work-rail { scrollbar-width: thin; background-color: color-mix(in srgb, var(--color-surface) 50%, var(--color-canvas)); }
+.work-frame .work-find { position: fixed; z-index: 35; top: .5rem; right: 1rem; display: flex; justify-content: center; align-items: center; gap: .5rem; width: 2.75rem; height: 2.75rem; color: var(--color-muted); }
+.work-find span,.work-find kbd { display: none; }
+.work-find:hover { color: var(--color-text); }
+.work-cut main :is(input:not([type=range]), select, textarea), .work-cut main :is(a, button).rounded-full:not(.size-11) { border-radius: 7px; }
+.work-cut main > section[class*="rounded-"], .work-cut #mobile-products, .work-cut .intel section { border-radius: 10px; }
+.work-cut main h1.title { font-weight: 600; letter-spacing: -.035em; }
+.work-cut .w-table { font-variant-numeric: tabular-nums; font-size: .8125rem; }
+.work-cut .w-table thead th { font: 500 .6875rem/1.4 ui-monospace, monospace; letter-spacing: .035em; text-transform: uppercase; }
+.work-cut [type=date] { min-width: 0; }
+@media (min-width: 80rem) {
+  .work-frame { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+  .work-frame #work-rail { padding-inline: .875rem; }
+  .work-frame .rail-space { margin-bottom: 4rem; }
+  .work-frame .work-find { position: absolute; top: 5.75rem; left: 1.25rem; height: 2.3rem; width: calc(var(--rail-width) - 2.5rem); border: 1px solid var(--color-hair); border-radius: 8px; padding: 0 .65rem; font-size: .75rem; }
+  .work-frame .work-find span,.work-frame .work-find kbd { display: block; }
+  .work-frame .work-find kbd { margin-left: auto; font-size: .6875rem; }
+  .work-cut #work-main { padding: 2rem; }
+  .work-cut #work-rail .rail-item { min-height: 1.9rem; }
+}
+@media(min-width:80rem){.work-frame .work-find {z-index:51}} .work-premiere input[type=checkbox]{accent-color:var(--color-gold);width:1rem;height:1rem}
+.intel table { position: relative; }

@@ -18,6 +18,7 @@ TAXONOMY_PATH = Path(__file__).with_name("product_taxonomy.json")
 
 def _tokens(text: str) -> list[str]:
     text = (text or "").lower().replace("&", " and ")
+    text = re.sub(r"\bt[\s\-]+(shirts?)\b", r"t\1", text)         # "T-shirt" is one word: otherwise it contains "shirt", which comes first in type_order
     return re.findall(r"[a-z0-9]+", text)
 
 

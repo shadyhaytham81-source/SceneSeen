@@ -1,0 +1,17 @@
+import * as L from "./acceptance-lib.mjs";
+const BRAND = "2b79e83c-ea12-4d66-b92e-7fb9d2ba7336";
+const b = await L.launch(); const c = await L.ctx(b); const p = await c.newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/control/brands/" + BRAND); await p.waitForTimeout(3000);
+const m = p.locator("main");
+const kind = m.locator("select").filter({ has: p.locator("option", { hasText: "JSON / JSON-lines upload" }) });
+console.log("selects", await m.locator("select").count());
+await kind.selectOption({ label: "JSON / JSON-lines upload" });
+await p.waitForTimeout(800);
+await L.shot(p, "A05-add-source-form");
+await m.getByRole("button", { name: "Add source" }).click();
+await p.waitForTimeout(2500);
+await L.shot(p, "A06-source-added");
+console.log((await p.locator("main").innerText()).split("Data sources")[1]?.slice(0, 900));
+console.log(JSON.stringify((await L.dump(p, "main")).buttons), JSON.stringify((await L.dump(p, "main")).inputs));
+await b.close();

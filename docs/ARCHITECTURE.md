@@ -1,3 +1,113 @@
+# SceneSeen architecture
+
+This file has two parts: the **platform** (backend, apps) and, below, the **video pipeline** it is built on.
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    M[Mobile app<br/>Expo]; W[Public site]; T[Studio, Brand, Admin]; P[Streaming partner]
+  end
+  W & T --> X[Next.js same-origin proxy<br/>httpOnly session]
+  M --> A
+  X --> A[FastAPI<br/>backend.main]
+  P -->|API key or widget| A
+  A --> DB[(PostgreSQL + pgvector)]
+  A --> F[(Storage: private / media)]
+  J[AI worker<br/>backend.worker] --> DB
+  J --> F
+  J --> S[sceneseen pipeline + cache]
+```
+
+```mermaid
+erDiagram
+  USER ||--o{ MEMBERSHIP : has
+  ORGANIZATION ||--o{ MEMBERSHIP : has
+  ORGANIZATION ||--o{ BRAND : owns
+  ORGANIZATION ||--o{ SHOW : owns
+  ORGANIZATION ||--o{ API_CLIENT : has
+  BRAND ||--o{ PRODUCT : sells
+  BRAND ||--o{ CATALOGUE_IMPORT : runs
+  PRODUCT ||--o{ PRODUCT_VARIANT : has
+  PRODUCT ||--o{ PRODUCT_IMAGE : "has (vector 512)"
+  SHOW ||--o{ SEASON : has
+  SEASON ||--o{ EPISODE : has
+  EPISODE ||--o{ RIGHTS_GRANT : needs
+  EPISODE ||--o{ SCENE : has
+  EPISODE ||--o{ SHOT : has
+  SCENE ||--o{ SHOT : groups
+  SHOT ||--o{ REFERENCE_FRAME : "indexed by (vector 384)"
+  EPISODE ||--o{ OBJECT_INSTANCE : contains
+  OBJECT_INSTANCE ||--o{ OBJECT_OCCURRENCE : "seen as"
+  OBJECT_INSTANCE ||--o{ INSTANCE_EVENT : "edited by"
+  OBJECT_INSTANCE ||--o{ SIMILAR_MATCH : "machine"
+  OBJECT_INSTANCE ||--o{ PLACEMENT : "human"
+  PLACEMENT ||--o{ PLACEMENT_EVENT : history
+  EPISODE ||--o{ PUBLICATION : "versions"
+  SHOW ||--o{ QR_CODE : has
+  USER ||--o{ SCAN : makes
+  USER ||--o{ SAVED_ITEM : keeps
+  EPISODE ||--o{ JOB : processed_by
+  USER ||--o{ AUDIT_LOG : acts
+  PRODUCT ||--o{ ANALYTICS_EVENT : counted_in
+```
+
+```mermaid
+sequenceDiagram
+  actor V as Viewer
+  participant A as API
+  participant R as Recognition
+  participant D as Database
+  V->>A: photo of the screen
+  A->>R: find screen, DINOv2 vectors
+  R->>D: nearest frames of PUBLISHED episodes
+  R->>R: ORB + RANSAC on the best 10
+  alt 30+ points and 2x the runner-up
+    A->>D: published snapshot of that scene
+    A-->>V: Exact products of the scene
+  else weaker evidence
+    A-->>V: candidates to choose from
+  else none
+    A-->>V: unknown: choose the episode yourself
+  end
+  A->>D: objects in the photo: taxonomy filter + vectors
+  A-->>V: Similar products (or "no close match yet")
+```
+
+```mermaid
+sequenceDiagram
+  actor S as Stylist
+  actor V as Verifier
+  actor P as Producer
+  S->>API: product + evidence for one object
+  API-->>S: pending
+  V->>API: approve (not their own)
+  API->>API: older identity superseded, history written
+  P->>API: publish (rights checked)
+  API-->>P: version N
+  Note over API: dispute or revoke removes Exact from public pages at once
+```
+
+```mermaid
+flowchart LR
+  viewer((Viewer)) --> u1[Scan screen or QR] & u2[Browse and search] & u3[Save] & u4[Open shop]
+  stylist((Stylist)) --> u5[Identify with evidence]
+  producer((Production)) --> u6[Upload, rights, analyse] & u7[Correct scenes and objects] & u8[Publish, QR]
+  brand((Brand)) --> u9[Catalogue and imports] & u10[Reports]
+  verifier((Verifier)) --> u11[Approve, reject, revoke]
+  admin((Admin)) --> u12[People, organisations, moderation, health]
+```
+
+| Directory | Purpose |
+|---|---|
+| `backend/` | API, worker, migrations, demo loader (`python -m backend`) |
+| `apps/web`, `apps/mobile` | Next.js site + workspaces; Expo app |
+| `packages/api-client`, `packages/design-tokens` | typed contract and identity shared by both |
+| `sceneseen/` | video pipeline (unchanged entry points) |
+| `server/` | internal developer studio |
+| `scraper/`, `scripts/`, `research/` | catalogue scraping, evaluation, Phase 0 experiments |
+
+---
+
 # SceneSeen Phase 1 — Architecture
 
 ## Pipeline

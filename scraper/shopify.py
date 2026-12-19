@@ -115,96 +115,101 @@ class ShopifyScraper(BrandScraper):
         return self._raw_to_product(raw, url)
 
     def _raw_to_product(self, raw: dict, url: str) -> Product:
-        # ── basic fields ───────────────────────────────────────
-        product_id = str(raw.get("id", ""))
-        handle     = raw.get("handle", "")
-        name       = raw.get("title", "")
-        description = _strip_html(raw.get("body_html", ""))
-        product_type = raw.get("product_type", "")
-        vendor       = raw.get("vendor", "")
-        tags         = raw.get("tags") or []
-        published_at = raw.get("published_at", "")
-        created_at   = raw.get("created_at", "")
-        updated_at   = raw.get("updated_at", "")
+        return shopify_product(raw, url, self._brand_name, self._currency)
 
-        # ── price / availability (from variants) ───────────────
-        variants_raw = raw.get("variants") or []
-        prices = [
-            float(v["price"]) for v in variants_raw
-            if v.get("price") not in (None, "")
-        ]
-        compare_prices = [
-            float(v["compare_at_price"])
-            for v in variants_raw
-            if v.get("compare_at_price") not in (None, "")
-        ]
-        price            = min(prices) if prices else None
-        compare_at_price = min(compare_prices) if compare_prices else None
-        available        = any(v.get("available", False) for v in variants_raw)
 
-        # ── structured variants ────────────────────────────────
-        variants = [
-            {
-                "id":               str(v.get("id", "")),
-                "title":            v.get("title", ""),
-                "sku":              v.get("sku", ""),
-                "price":            v.get("price"),
-                "compare_at_price": v.get("compare_at_price"),
-                "available":        v.get("available", False),
-                "option1":          v.get("option1"),
-                "option2":          v.get("option2"),
-                "option3":          v.get("option3"),
-                "grams":            v.get("grams"),
-                "position":         v.get("position"),
-            }
-            for v in variants_raw
-        ]
+def shopify_product(raw: dict, url: str, brand_name: str, currency: str = "") -> Product:
+    """One raw /products.json entry -> canonical Product. Pure: no network (the platform fetches through its own SSRF-safe client)."""
+    # ── basic fields ───────────────────────────────────────
+    product_id = str(raw.get("id", ""))
+    handle     = raw.get("handle", "")
+    name       = raw.get("title", "")
+    description = _strip_html(raw.get("body_html", ""))
+    product_type = raw.get("product_type", "")
+    vendor       = raw.get("vendor", "")
+    tags         = raw.get("tags") or []
+    published_at = raw.get("published_at", "")
+    created_at   = raw.get("created_at", "")
+    updated_at   = raw.get("updated_at", "")
 
-        # ── options (e.g. Size, Color) ─────────────────────────
-        options = [
-            {"name": o.get("name", ""), "values": o.get("values", [])}
-            for o in (raw.get("options") or [])
-        ]
+    # ── price / availability (from variants) ───────────────
+    variants_raw = raw.get("variants") or []
+    prices = [
+        float(v["price"]) for v in variants_raw
+        if v.get("price") not in (None, "")
+    ]
+    compare_prices = [
+        float(v["compare_at_price"])
+        for v in variants_raw
+        if v.get("compare_at_price") not in (None, "")
+    ]
+    price            = min(prices) if prices else None
+    compare_at_price = min(compare_prices) if compare_prices else None
+    available        = any(v.get("available", False) for v in variants_raw)
 
-        # ── images ────────────────────────────────────────────
-        images_raw = raw.get("images") or []
-        # Clean CDN URLs: strip query param for a consistent key but keep full URL
-        image_urls = [img["src"] for img in images_raw if img.get("src")]
-        # Deduplicate while preserving order
-        seen_imgs: set[str] = set()
-        unique_image_urls: list[str] = []
-        for img_url in image_urls:
-            base_url_img = re.sub(r"\?.*$", "", img_url)
-            if base_url_img not in seen_imgs:
-                seen_imgs.add(base_url_img)
-                unique_image_urls.append(img_url)
+    # ── structured variants ────────────────────────────────
+    variants = [
+        {
+            "id":               str(v.get("id", "")),
+            "title":            v.get("title", ""),
+            "sku":              v.get("sku", ""),
+            "price":            v.get("price"),
+            "compare_at_price": v.get("compare_at_price"),
+            "available":        v.get("available", False),
+            "option1":          v.get("option1"),
+            "option2":          v.get("option2"),
+            "option3":          v.get("option3"),
+            "grams":            v.get("grams"),
+            "position":         v.get("position"),
+        }
+        for v in variants_raw
+    ]
 
-        # ── category: use product_type or fall back to tags ───
-        category = product_type or next(
-            (t for t in tags if not t[0].isdigit()), ""
-        )
+    # ── options (e.g. Size, Color) ─────────────────────────
+    options = [
+        {"name": o.get("name", ""), "values": o.get("values", [])}
+        for o in (raw.get("options") or [])
+    ]
 
-        return Product(
-            brand=self._brand_name,
-            product_id=product_id,
-            handle=handle,
-            name=name,
-            description=description,
-            category=category,
-            product_type=product_type,
-            tags=tags,
-            vendor=vendor,
-            url=url,
-            price=price,
-            compare_at_price=compare_at_price,
-            currency=self._currency,
-            available=available,
-            variants=variants,
-            options=options,
-            image_urls=unique_image_urls,
-            local_images=[],
-            published_at=published_at,
-            created_at=created_at,
-            updated_at=updated_at,
-            raw=raw,
-        )
+    # ── images ────────────────────────────────────────────
+    images_raw = raw.get("images") or []
+    # Clean CDN URLs: strip query param for a consistent key but keep full URL
+    image_urls = [img["src"] for img in images_raw if img.get("src")]
+    # Deduplicate while preserving order
+    seen_imgs: set[str] = set()
+    unique_image_urls: list[str] = []
+    for img_url in image_urls:
+        base_url_img = re.sub(r"\?.*$", "", img_url)
+        if base_url_img not in seen_imgs:
+            seen_imgs.add(base_url_img)
+            unique_image_urls.append(img_url)
+
+    # ── category: use product_type or fall back to tags ───
+    category = product_type or next(
+        (t for t in tags if not t[0].isdigit()), ""
+    )
+
+    return Product(
+        brand=brand_name,
+        product_id=product_id,
+        handle=handle,
+        name=name,
+        description=description,
+        category=category,
+        product_type=product_type,
+        tags=tags,
+        vendor=vendor,
+        url=url,
+        price=price,
+        compare_at_price=compare_at_price,
+        currency=currency,
+        available=available,
+        variants=variants,
+        options=options,
+        image_urls=unique_image_urls,
+        local_images=[],
+        published_at=published_at,
+        created_at=created_at,
+        updated_at=updated_at,
+        raw=raw,
+    )

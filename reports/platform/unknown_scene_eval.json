@@ -1,0 +1,152 @@
+{
+ "note": "Path B on scenes SceneSeen has never seen: garment / object detection and live Similar, before and after the 4 Dec scene-object work.\n\nFrames: 2 (dev, seed 11) and 3 (held-out, seed 22) random instants of each video in data/videos (EVALUATION ONLY: never indexed, never published,\nnever written anywhere).  BEFORE = the detector and the catalogue floor as they were (ai.detect_objects_legacy, similar.find with the 0.60 floor);\nAFTER = what POST /scans runs now (viewer._detect + viewer._with_similar, recognition side by side).  Models run on the CPU like the API\n(SCENESEEN_DEVICE=cpu).  The database is only read (use a read-only connection when pointing at the dev database).\n\nGround truth: `VISIBLE` below says whether a person wears a shoppable garment that is clearly visible in the frame.  It was written by the agent\nlooking at the frames; it is NOT human-verified.  Per-detection correctness and the labelled Similar pairs (reports/platform/unknown_scene_pairs.json)\nare agent judgements as well.\n\nUsage: python scripts/eval_unknown_scene.py            Writes reports/platform/unknown_scene_eval.json",
+ "model": "openclip/Marqo/marqo-fashionCLIP/pad0.08",
+ "catalogue_floor": 0.6,
+ "scene_floor": 0.4,
+ "device": "cpu",
+ "catalogue_products": 160,
+ "rss_mb_after_warmup": 1941,
+ "dev": {
+  "before": {
+   "frames": 20,
+   "frames_with_a_visible_garment": 18,
+   "frames_with_a_garment_detected": 5,
+   "visible_frames_with_a_garment_detected": 5,
+   "detected_garments": 6,
+   "objects": 21,
+   "objects_per_frame": 1.05,
+   "garments_per_visible_frame": 0.33,
+   "objects_with_a_similar": 0,
+   "garments_with_a_similar": 0,
+   "frames_with_a_similar": 0,
+   "latency_ms": {
+    "p50": 1309,
+    "p95": 1411,
+    "mean": 1293
+   }
+  },
+  "after": {
+   "frames": 20,
+   "frames_with_a_visible_garment": 18,
+   "frames_with_a_garment_detected": 15,
+   "visible_frames_with_a_garment_detected": 15,
+   "detected_garments": 58,
+   "objects": 72,
+   "objects_per_frame": 3.6,
+   "garments_per_visible_frame": 3.22,
+   "objects_with_a_similar": 49,
+   "garments_with_a_similar": 43,
+   "frames_with_a_similar": 15,
+   "latency_ms": {
+    "p50": 1464,
+    "p95": 1978,
+    "mean": 1535
+   }
+  },
+  "after_outcomes": {
+   "unknown": 20
+  },
+  "note": "latency: the whole scan analysis in both cases (recognition + objects + Similar); before = one after the other, after = side by side"
+ },
+ "held_out": {
+  "before": {
+   "frames": 30,
+   "frames_with_a_visible_garment": 20,
+   "frames_with_a_garment_detected": 10,
+   "visible_frames_with_a_garment_detected": 10,
+   "detected_garments": 13,
+   "objects": 37,
+   "objects_per_frame": 1.23,
+   "garments_per_visible_frame": 0.65,
+   "objects_with_a_similar": 3,
+   "garments_with_a_similar": 2,
+   "frames_with_a_similar": 3,
+   "latency_ms": {
+    "p50": 1320,
+    "p95": 1521,
+    "mean": 1313
+   }
+  },
+  "after": {
+   "frames": 30,
+   "frames_with_a_visible_garment": 20,
+   "frames_with_a_garment_detected": 20,
+   "visible_frames_with_a_garment_detected": 19,
+   "detected_garments": 85,
+   "objects": 107,
+   "objects_per_frame": 3.57,
+   "garments_per_visible_frame": 4.15,
+   "objects_with_a_similar": 57,
+   "garments_with_a_similar": 53,
+   "frames_with_a_similar": 20,
+   "latency_ms": {
+    "p50": 1453,
+    "p95": 1896,
+    "mean": 1479
+   }
+  },
+  "after_outcomes": {
+   "unknown": 30
+  },
+  "note": "latency: the whole scan analysis in both cases (recognition + objects + Similar); before = one after the other, after = side by side"
+ },
+ "rss_mb_after_run": 1986,
+ "similar_rules_on_agent_labelled_pairs": [
+  {
+   "rule": "catalogue floor 0.60 (before)",
+   "pairs_shown": 1,
+   "objects_with_a_similar": 1,
+   "objects": 54,
+   "share_good": 0.0,
+   "share_wrong": 0.0
+  },
+  {
+   "rule": "scene floor 0.40",
+   "pairs_shown": 88,
+   "objects_with_a_similar": 40,
+   "objects": 54,
+   "share_good": 0.068,
+   "share_wrong": 0.307
+  },
+  {
+   "rule": "0.40 + colour gate",
+   "pairs_shown": 65,
+   "objects_with_a_similar": 35,
+   "objects": 54,
+   "share_good": 0.062,
+   "share_wrong": 0.231
+  },
+  {
+   "rule": "0.40 + colour gate + tailored-suit rule (after)",
+   "pairs_shown": 55,
+   "objects_with_a_similar": 28,
+   "objects": 54,
+   "share_good": 0.073,
+   "share_wrong": 0.145
+  },
+  {
+   "rule": "0.35 + gate + suit",
+   "pairs_shown": 87,
+   "objects_with_a_similar": 36,
+   "objects": 54,
+   "share_good": 0.069,
+   "share_wrong": 0.172
+  },
+  {
+   "rule": "0.45 + gate + suit",
+   "pairs_shown": 35,
+   "objects_with_a_similar": 15,
+   "objects": 54,
+   "share_good": 0.029,
+   "share_wrong": 0.114
+  },
+  {
+   "rule": "no floor + gate + suit",
+   "pairs_shown": 113,
+   "objects_with_a_similar": 42,
+   "objects": 54,
+   "share_good": 0.088,
+   "share_wrong": 0.15
+  }
+ ]
+}

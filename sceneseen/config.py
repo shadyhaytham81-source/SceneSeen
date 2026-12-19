@@ -17,7 +17,7 @@ DEFAULT_CONFIG = ROOT / "config" / "default.toml"
 class ShotsConfig:
     detector: str = "transnetv2"
     transnet_threshold: float = 0.5
-    transnet_device: str = "cpu"
+    transnet_device: str = "auto"         # auto -> cuda / mps / cpu
     pyscenedetect_threshold: float = 3.0
     min_shot_seconds: float = 0.4
 
@@ -85,7 +85,8 @@ class CommercialConfig:
     frame_long_side: int = 1280          # representative frames are extracted at this size
     frame_positions: tuple = (0.5,)      # relative positions inside each unique shot's representative
     store_threshold: float = 0.10        # detections kept in the cache (so display thresholds can change freely)
-    min_confidence: float = 0.40         # global floor; each object type adds its own tier (taxonomy.py)
+    min_confidence: float = 0.30         # global floor; each object type adds its own tier (taxonomy.py)
+    min_area: float = 0.005              # smallest share of the frame for objects that only the lower episode tiers let in
     min_relevance: float = 0.45          # ... and this commercial relevance
     describe_colors: bool = True
     context_min_confidence: float = 0.60   # scene venue is reported only when this sure ...

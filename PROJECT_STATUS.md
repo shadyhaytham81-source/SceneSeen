@@ -1,5 +1,16 @@
 # SceneSeen — Project Status
 
+## Owner decisions and verification · 17 December 2026
+
+- Release only after independent audit and explicit release approval. Use a squash merge then. Leave the existing branch history intact. No push, merge, rebase or history rewrite now.
+- Inspect historical Next.js output with `git ls-tree -rl f1b6980 -- apps/web/.next-ops/dev` and `git diff --stat 1b1285e^ 1b1285e -- apps/web/.next-ops`. Counted 285 generated files (100,933,516 bytes uncompressed) introduced in f1b6980 and removed from tracking in 1b1285e. Check `git ls-files apps/web/.next-ops` remains empty. Squashing keeps them out of the mainline change. It does not erase original history. Inspect historical material locally without reproducing sensitive values.
+- **D12 clarified.** An Exact Match requires verified product identity in a currently valid, approved and published placement. Brand-only evidence, an object label or high similarity alone cannot establish Exact. Keep Similar Matching visible to viewers, clearly labelled separately, including when no exact product is available. Preserve this functionality during audit. Defer quality, model and threshold changes until after the website audit. Fifteen focused identification and viewer tests passed on isolated fixtures.
+- **HTTP status.** In a428d4b the five detail routes use `apps/web/src/app/(item)`, outside the streaming `(site)/loading.tsx` boundary. Shared site layout and navigation progress remain. The production build on 3320 returned 404 with noindex for missing brands, episodes, products, scenes and shows under browser and Googlebot user agents. The delayed navigation indicator appeared and cleared in browser testing. An existing brand initially returned 500 during cold startup with stale response fields, then returned 200 after cache refresh. Recheck cold starts from a clean build in the audit.
+- **Personal account.** Use http://127.0.0.1:3321/preview and the one-time personal account form. Owner chooses a fresh QA email and unique password privately. Sign in at http://127.0.0.1:3321/sign-in. Local administrator plus ownership of a test brand and production. No Terminal or shared signup. The browser setup shipped locally in cecc5f9. Additional working-tree checks restrict the resolved QA path and serialize creation. A disposable test confirmed exactly one admin and two owner memberships from two simultaneous submissions. Three isolation tests passed. The owner still completes the form privately. Test on QA only. The QA signing key was separated from the review pilot on 17 Dec. Do not copy it back or expose either stack outside loopback.
+- **Running configuration.** Review build 3320 and API 8320 use ~/Projects/ss-pilot. Treat that pilot as read-only. Real registration can contact hosted Auth. QA dev 3321 and API 8321 use ~/Projects/ss-pilot-qa with local login and a separate worker. Use /ready on each API. Keep QA development and review production cookie names distinct. Do not run live signup as an audit check.
+- **Next owner of work.** Independent Codex audit only. Report findings before making further changes. No release action is authorized.
+
+
 _Last updated: 2026-10-29 · Phase 1 done · Phase 2A (commercial scene understanding) done · **Phase 2B (product catalogue matching): taxonomy-filtered visual retrieval on garment-level catalogue crops** (docs/MATCHING.md)_
 
 ## What SceneSeen is
@@ -127,3 +138,34 @@ the precision figure), and record missed objects to see what recall is losing.
 Product catalogue, exact brand/product matching, placement opportunities, QR codes / Shop-the-Episode, analytics,
 screen recognition and engagement prediction. Phase 2A exposes clean per-candidate data (type, category, crop source,
 occurrences) for them, but none of them is implemented.
+
+
+---
+
+## 2026-12-14 website addendum · shady-website
+
+The material above is preserved as historical team documentation. This update covers the local website worktree at `/Users/shady/.codex/worktrees/shady-website/SceneSeen`. See [CLAUDE.md](CLAUDE.md) for preferences and [HANDOFF.md](HANDOFF.md) for startup, evidence, architecture and dependencies. Changes are local and uncommitted. This inventory describes implemented UI and code paths. Only the checks listed below were verified in this pass.
+
+### Implemented surfaces
+
+| Area | Routes and functions |
+| --- | --- |
+| Premiere | `/` includes intro, responsive Giza artwork, interactive scene reel, film playback, capture and styling suggestions, product rail, how-it-works example and shows. English/Arabic language switch, responsive navigation and workspace entry. |
+| Viewer | `/discover`, `/search`, `/shows`, `/shows/[slug]`, `/episodes/[id]`, `/scenes/[id]`, `/brands`, `/brands/[slug]`, `/products/[id]`. Browse, inspect scene objects, see verified or similar items, save and follow shop redirects. `/scan` handles image recognition, result and fallback states. `/embed/episode/[id]` and `/q/[code]` support embedded viewing and QR entry. |
+| Account and information | `/sign-in`, `/register`, `/invite`, `/account`, `/saved`, `/preview`, `/about`, `/how-it-works`, `/for-brands`, `/for-productions`, `/contact`, `/privacy`, `/terms`. Password visibility, field-specific errors, confirmation guidance, session and logout. |
+| Business | `/business` brand picker, `/business/members`, `/business/[id]` overview with profile, products, product detail, import, placements, analytics and report subroutes. Role and membership determine visibility. |
+| Studio | `/studio` opens the operator library or production shows according to role. Library show and episode details, upload, queue, scenes, review, publishing and recognition. Production shows/[id], episodes/[id], jobs and members include episode editing, timeline, object inspection, product links, review, publication and QR tools. |
+| Control | `/control` overview, verification, users, organisations, products, episodes, jobs, audit, messages, clients, brands and brand detail, catalogue, scraping, similarity, recognition, health, applications, claims, analytics, queue, library and upload. Workspace command search in the shared shell. |
+| AI Intelligence | `/control/intelligence` admin read-only reporting with UTC filters, coverage, matching, user ratings, category opportunities, product investigation and CSV. Opportunities and catalogue quality signals exist within reports. Dedicated future workflows remain proposals. |
+
+### Verification and open issues
+
+- On Dec 14 (evening), 55 Vitest tests and 495 of 497 Python platform tests passed; the 2 failures are contract drift from the earlier website work (`Me.external` missing from `packages/api-client` types, `docs/openapi.json` out of date) and wait for owner approval because those files are shared contracts. A read-only sweep loaded 1,120 pages (7 roles × desktop/phone × EN/AR) with no broken page, script error or horizontal overflow. A functional suite (`apps/web/e2e/review-actions.mjs`, 24 actions on a copy of the pilot with local accounts) passed: register, duplicate refusal, wrong password, sign in/out, session after reload and in a new tab, save/unsave, account edit, role access, product create/delete, brand profile, invitations, show/episode creation, QR create/revoke, rights add/revoke, stylist match submission, verifier approve and reject, admin brand creation, user role change, product moderation and Intelligence filters. Uploads, analysis jobs and publishing were opened but not re-run.
+- The @ warning was reproduced on email validation. The registration UI now separates errors and checks a minimum of 10 password characters. Provider rules may additionally apply. Hosted signup can return a pending confirmation. The live provider settings were checked. Real email delivery, redirect, confirmed login and recovery remain unverified. Same-email local profile conflicts deliberately return 409.
+- Local review depends on the pilot data in ~/Projects/ss-pilot (durable since 14 Dec), credentials referenced by path, and loopback addresses. Switching affects other tabs using the same session. No queue worker is started by the runbook. Jobs may remain pending. Recognition depends on model assets and index coverage. Unknown and imperfect detections were observed on an Egyptian frame. Keep the fallback.
+- Shared reporting may be stale or unavailable. No verified conversion, revenue, audience reach or independent model accuracy. Professional workspaces stay English in Arabic mode by owner decision (Arabic workspaces recorded as a future improvement); Privacy and Terms stay English until legal review; catalogue data stays as entered. Studio review's inspector is cramped near 1360 px (Name and Kind fields truncate).
+- Await owner feedback on the current cover, auth and workspaces. Obtain explicit approval before a real test signup, hosted authorization changes, data integration, public asset release, deployment or publishing changes to Git. No wider redesign is authorized.
+
+### Future only
+
+The full roadmap is retained for planning in the external design handoff's `PAGE_REQUIREMENTS.md` under “Proposed”. Examples include unified discovery, partner onboarding, repair and batch history, commercial opportunities, comparisons, placement history, unified settings, resumable processing, mobile preview, operations inbox, coverage replay and campaign briefs. Review each against existing overlapping tools before proposing work. Inclusion in the roadmap does not authorize implementation.

@@ -1,0 +1,10 @@
+import * as L from "./acceptance-lib.mjs";
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/studio/scenes"); await p.waitForTimeout(3000);
+await p.locator("main select").selectOption({ index: 1 }); await p.waitForTimeout(4000);
+await L.shot(p, "C12-scene-explorer-episode");
+console.log((await p.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 1800));
+console.log(p.url());
+const d = await L.dump(p, "main"); console.log(d.buttons.slice(0,30).join(" / "));
+await b.close();

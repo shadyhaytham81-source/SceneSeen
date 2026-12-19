@@ -13,6 +13,7 @@ streaming batches, so memory stays flat for long videos.
 from __future__ import annotations
 
 import logging
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable
@@ -48,6 +49,8 @@ def color_histogram(frame_rgb: np.ndarray, bins: tuple[int, int, int]) -> np.nda
 def resolve_device(device: str) -> str:
     import torch
 
+    if device == "auto" and os.environ.get("SCENESEEN_DEVICE"):        # e.g. "cpu" for the API process: a GPU driver crash aborts the whole process
+        return os.environ["SCENESEEN_DEVICE"]
     if device != "auto":
         return device
     if torch.cuda.is_available():

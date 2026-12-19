@@ -1,0 +1,12 @@
+import * as L from "./acceptance-lib.mjs";
+const EP = "d5aaca35-a7ce-41a7-a4e0-fbe40b75ad53";
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/studio/scenes?episode=" + EP); await p.waitForTimeout(3500);
+await p.getByText(/Scene 2/).first().click(); await p.waitForTimeout(2500);
+console.log((await p.locator("main").innerText()).split("Objects in scene 2")[1]?.replace(/\n+/g, " | ").slice(0, 700));
+await L.shot(p, "C13-scene2");
+await p.goto(L.BASE + "/studio/review?episode=" + EP); await p.waitForTimeout(4000);
+console.log(p.url(), (await p.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 1800));
+await L.shot(p, "C14-object-review");
+await b.close();

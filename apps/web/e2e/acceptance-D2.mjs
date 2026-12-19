@@ -1,0 +1,15 @@
+import * as L from "./acceptance-lib.mjs";
+const S = "/private/tmp/claude-501/s/053083871445/scratchpad/";
+const b = await L.launch(); const c = await L.ctx(b, true); const p = await c.newPage();
+await L.signIn(p, "viewer@sceneseen.test", L.pw("viewer@sceneseen.test"));
+await p.goto(L.BASE + "/scan"); await p.waitForTimeout(3500);
+const t = L.timer();
+await p.locator("input[type=file]").first().setInputFiles(S + (process.argv[2] || "office_frame.jpg"));
+await p.waitForTimeout(1500); await p.getByRole("button", { name: "Find this scene" }).click();
+await p.waitForFunction(() => !/Find this scene/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
+await p.waitForTimeout(4000);
+L.log("D scan result", t(), p.url());
+await L.shot(p, "D02-scan-result-" + (process.argv[3] || "office"));
+console.log((await p.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 1800));
+const links = (await L.dump(p, "main")).links; console.log(JSON.stringify(links.slice(0, 20)));
+await b.close();

@@ -1,0 +1,15 @@
+import * as L from "./acceptance-lib.mjs";
+const S = "/private/tmp/claude-501/s/053083871445/scratchpad/kan";
+const K = "f80c2fd4-daec-4818-96fa-669a61c8262f";
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "qa+brand@sceneseen.test", null);
+await p.goto(L.BASE + `/business/${K}/import`); await p.waitForTimeout(3500);
+const t = L.timer();
+await p.locator("input[type=file]").first().setInputFiles(S + "/" + (process.argv[2] || "kanaba.csv") + ""); await p.waitForTimeout(3500);
+L.log("B csv preview", t());
+await L.shot(p, "B10-import-preview" + (process.argv[3]||""));
+const tx = await p.locator("main").innerText(); const i = tx.indexOf("Rows"); console.log(tx.replace(/\n+/g, " | ").slice(-900));
+await p.getByRole("button", { name: /Import \d+ product/ }).click(); const t2 = L.timer(); await p.waitForTimeout(5000);
+L.log("B import confirm", t2()); await L.shot(p, "B11-import-result" + (process.argv[3]||""));
+console.log((await p.locator("main").innerText()).replace(/\n+/g, " | ").slice(-900));
+await b.close();

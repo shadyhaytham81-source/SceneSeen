@@ -1,0 +1,17 @@
+import * as L from "./acceptance-lib.mjs";
+import fs from "node:fs";
+const cred = Object.fromEntries(fs.readFileSync(L.OUT + "/credentials.local.txt", "utf8").trim().split("\n").map(l => l.split(": ")));
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await p.goto(L.BASE + "/register"); await p.waitForTimeout(3500);
+await p.getByLabel(/name/i).first().fill("QA Kanaba Owner");
+await p.getByLabel(/e-?mail/i).fill(cred.email); await p.getByLabel(/^password/i).fill(cred.password);
+await L.shot(p, "B01-register-form", false);
+const t = L.timer();
+await p.getByRole("main").getByRole("button", { name: /create|register|sign up/i }).click();
+await p.waitForURL((u) => !u.pathname.startsWith("/register"), { timeout: 20000 }).catch(() => {});
+await p.waitForTimeout(2500);
+L.log("B register", t(), p.url().split("?")[0]);
+await L.shot(p, "B02-after-register");
+console.log((await p.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 500));
+fs.writeFileSync("/private/tmp/claude-501/s/053083871445/scratchpad/sess-" + cred.email + ".json", JSON.stringify(await p.context().cookies()));
+await b.close();

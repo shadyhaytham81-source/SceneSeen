@@ -1,0 +1,14 @@
+import * as L from "./acceptance-lib.mjs";
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/control/similarity"); await p.waitForTimeout(3500);
+await p.getByText("Pick an object").first().click(); await p.waitForTimeout(2500);
+await p.locator("main select").first().selectOption({ label: "The Office Hour · S1 E1 Episode 1" }); await p.waitForTimeout(3000);
+const ob = p.locator("main button, main [role=button]").filter({ hasText: new RegExp(process.argv[2]||"Blazer") }); console.log("blazer btn", await ob.count()); await ob.first().click().catch(e=>console.log("no click")); await p.waitForTimeout(5000);
+await p.getByLabel(/Minimum cosine/).fill("0.05").catch(async()=>{ await p.locator("input[type=number]").nth(1).fill("0.05"); });
+await p.getByRole("button", { name: "Find similar products" }).click(); await p.waitForTimeout(7000);
+await L.shot(p, "C28b-similarity-lowfloor-" + (process.argv[2]||"Blazer"));
+const tx = await p.locator("main").innerText(); console.log(tx.slice(tx.indexOf("Find similar products")).replace(/\n+/g, " | ").slice(0, 2200)); await b.close(); process.exit(0);
+console.log((await p.locator("main").innerText()).replace(/\n+/g, " | ").slice(900, 3200));
+console.log(await p.locator("main select").evaluateAll(s => s.map(x => [...x.options].map(o => o.text).slice(0,12))));
+await b.close();

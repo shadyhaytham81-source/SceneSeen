@@ -1,0 +1,12 @@
+import * as L from "./acceptance-lib.mjs";
+import fs from "node:fs";
+const b = await L.launch(); const c = await L.ctx(b); const p = await c.newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/studio/upload"); await p.waitForTimeout(3000);
+const m = p.locator("main");
+await m.locator("select").nth(2).selectOption({ label: "Series (episodes)" }); await p.waitForTimeout(800);
+const inputs = await m.locator("input:not([type=file]):not([type=checkbox]):not([type=date]), textarea").evaluateAll(a => a.map(x => [x.tagName, x.type, x.name, x.placeholder, x.closest("label,div")?.innerText?.slice(0,30)]));
+console.log(JSON.stringify(inputs));
+console.log(await m.locator("select").evaluateAll(s => s.map(x => [...x.options].map(o => o.text))));
+await L.shot(p, "C01-upload-form-series");
+await b.close();

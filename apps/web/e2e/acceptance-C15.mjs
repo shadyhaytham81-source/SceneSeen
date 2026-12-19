@@ -1,0 +1,11 @@
+import * as L from "./acceptance-lib.mjs";
+const EP = "d5aaca35-a7ce-41a7-a4e0-fbe40b75ad53";
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/studio/review?episode=" + EP); await p.waitForTimeout(4500);
+await p.getByRole("button", { name: "Add object" }).click(); await p.waitForTimeout(1500);
+await L.shot(p, "C25-add-object");
+const t = await p.locator("main").innerText(); const i = t.indexOf("Add object"); console.log(t.slice(i, i + 900).replace(/\n+/g, " | "));
+console.log(await p.locator("main video, main canvas, main [data-frame]").count());
+const bb = await p.locator("main video").first().boundingBox(); console.log(bb);
+await b.close();

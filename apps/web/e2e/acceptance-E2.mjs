@@ -1,0 +1,10 @@
+import * as L from "./acceptance-lib.mjs";
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/control/catalogue"); await p.waitForTimeout(3500);
+await p.getByPlaceholder(/Search title or SKU/).fill("Kanaba Round"); await p.waitForTimeout(3000);
+await p.getByText("Kanaba Round Sunglasses").first().click(); await p.waitForTimeout(2500);
+await L.shot(p, "E02-catalogue-row-open");
+const t = await p.locator("main").innerText(); const i = t.indexOf("Kanaba Round"); console.log(t.slice(i, i + 1500).replace(/\n+/g, " | "));
+console.log((await L.dump(p, "main")).buttons.join(" / "));
+await b.close();

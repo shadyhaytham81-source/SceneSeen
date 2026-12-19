@@ -1,0 +1,74 @@
+# Local rules for this codebase; nothing is downloaded and nothing is sent.
+#   semgrep scan --metrics=off --disable-version-check --config infra/semgrep.yml --error backend sceneseen apps/web/src mobile/src packages scripts
+# That every write route refuses a stranger is tested on the running API: tests/platform/test_routes_need_sign_in.py
+# Generic rule packs (p/python, p/typescript, p/owasp-top-ten) are a separate, optional download.
+rules:
+  - id: shell-injection
+    languages: [python]
+    severity: ERROR
+    message: A shell command is built from a string. Pass a list and no shell.
+    pattern-either: [{ pattern: "subprocess.$F(..., shell=True, ...)" }, { pattern: "os.system(...)" }, { pattern: "os.popen(...)" }]
+  - id: unsafe-deserialisation
+    languages: [python]
+    severity: ERROR
+    message: This can run code hidden in the file it reads.
+    pattern-either: [{ pattern: "pickle.load(...)" }, { pattern: "pickle.loads(...)" }, { pattern: "yaml.load($X)" }, { pattern: "yaml.unsafe_load(...)" }, { pattern: "joblib.load(...)" }, { pattern: "torch.load(..., weights_only=False, ...)" }, { pattern: "numpy.load(..., allow_pickle=True, ...)" }]
+  - id: dynamic-code
+    languages: [python]
+    severity: ERROR
+    message: Text is run as code.
+    pattern-either: [{ pattern: "eval(...)" }, { pattern: "exec(...)" }]
+  - id: sql-built-from-text
+    languages: [python]
+    severity: ERROR
+    message: SQL is assembled from text. Use bound parameters.
+    pattern-either: [{ pattern: 'sqlalchemy.text(f"...{$X}...")' }, { pattern: 'sqlalchemy.text("..." % ...)' }, { pattern: 'sqlalchemy.text("..." + $X)' }, { pattern: 'sqlalchemy.text("...".format(...))' }]
+  - id: tls-check-off
+    languages: [python]
+    severity: ERROR
+    message: Certificate checks are turned off.
+    pattern-either: [{ pattern: "$F(..., verify=False, ...)" }, { pattern: "ssl._create_unverified_context(...)" }]
+  - id: request-without-timeout
+    languages: [python]
+    severity: WARNING
+    message: A network call without a timeout can hold a worker for ever.
+    patterns:
+      - pattern-either: [{ pattern: "urllib.request.urlopen(...)" }, { pattern: "requests.$M(...)" }]
+      - pattern-not: "$F(..., timeout=$T, ...)"
+  - id: weak-hash
+    languages: [python]
+    severity: WARNING
+    message: MD5 and SHA-1 are not safe for passwords, tokens or signatures. (The AI code uses them only as cache names.)
+    paths: { include: [backend/auth.py, backend/routes/, backend/settings.py] }
+    patterns:
+      - pattern-either: [{ pattern: "hashlib.md5(...)" }, { pattern: "hashlib.sha1(...)" }]
+      - pattern-not: "hashlib.$H(..., usedforsecurity=False, ...)"
+  - id: predictable-secret
+    languages: [python]
+    severity: ERROR
+    message: random is predictable. Use secrets for tokens and codes.
+    patterns:
+      - pattern-either: [{ pattern: "$V = random.$F(...)" }, { pattern: '$V = "...".join(random.$F(...))' }]
+      - metavariable-regex: { metavariable: $V, regex: "(?i).*(token|secret|password|code|nonce).*" }
+  - id: raw-html
+    languages: [typescript]
+    severity: WARNING
+    message: Raw HTML goes into the page. Only fixed or escaped text may.
+    pattern-either: [{ pattern: "<$T dangerouslySetInnerHTML={...} />" }, { pattern: "<$T dangerouslySetInnerHTML={...}>...</$T>" }, { pattern: "$E.innerHTML = $X" }, { pattern: "document.write(...)" }]
+  - id: js-dynamic-code
+    languages: [typescript]
+    severity: ERROR
+    message: Text is run as code.
+    pattern-either: [{ pattern: "eval(...)" }, { pattern: "new Function(...)" }]
+  - id: token-in-browser-storage
+    languages: [typescript]
+    severity: ERROR
+    message: Sign-in tokens must stay in HttpOnly cookies (web) or memory (viewer app).
+    patterns:
+      - pattern-either: [{ pattern: "localStorage.setItem($K, $V)" }, { pattern: "sessionStorage.setItem($K, $V)" }, { pattern: "AsyncStorage.setItem($K, $V)" }]
+      - pattern-regex: "(?i)(token|session_?id|password|secret|jwt)"
+  - id: public-env-secret
+    languages: [typescript]
+    severity: ERROR
+    message: This variable is compiled into code that everyone can read.
+    pattern-regex: "(NEXT_PUBLIC|EXPO_PUBLIC)_[A-Z_]*(SECRET|SERVICE_ROLE|PRIVATE|PASSWORD)[A-Z_]*"

@@ -825,6 +825,12 @@
     "knot": "used in names like 'Knot Vest'; not a garment type on its own"
   },
   "detections": {
+    "polo": {"strict": ["polo", "tshirt", "jersey", "top"], "broad": ["shirt", "knit_top", "long_sleeve_tee", "tank_top"]},
+    "hoodie": {"strict": ["hoodie", "sweatshirt"], "broad": ["sweater", "jacket", "cardigan", "vest"]},
+    "sweater": {"strict": ["sweater", "sweatshirt", "knit_top", "cardigan"], "broad": ["hoodie", "long_sleeve_tee", "shirt"]},
+    "coat": {"strict": ["coat", "jacket", "blazer"], "broad": ["overshirt", "cardigan", "vest"]},
+    "skirt": {"strict": ["skirt"], "broad": ["dress"]},
+    "shorts": {"strict": ["shorts", "sweat_shorts", "denim_shorts", "swim_shorts"], "broad": ["pajama_shorts"]},
     "tshirt": {
       "strict": [
         "tshirt",

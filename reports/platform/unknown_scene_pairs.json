@@ -1,0 +1,1780 @@
+{
+ "note": "Pairs of a detected object crop (frames from data/videos, never indexed) and its top-3 catalogue candidates (floor off, strict type first), judged by the agent by looking at the crop and the product photo; NOT human-verified. judgement: G = good visual alternative, O = right kind of garment but a different look, X = wrong (wrong kind, or clearly not alike). Rows with an uninformative crop were skipped. The rules in similar.py were designed after looking at these pairs, so the table computed from them is in-sample.",
+ "frames_ref": "dev = 2 frames/video seed 11, held = 3 frames/video seed 22 (scripts/eval_unknown_scene.py)",
+ "pairs": [
+  {
+   "frame": "held/v05_0",
+   "object": "Red polo shirt",
+   "type_id": "polo",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Distorted Youth Dept Jersey",
+     "product_type": "jersey",
+     "colors": [],
+     "similarity": 0.3088,
+     "judgement": "O"
+    },
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.267,
+     "judgement": "O"
+    },
+    {
+     "title": "Stoned Pizza Regular Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.2483,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v09_0",
+   "object": "Shirt",
+   "type_id": "shirt",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Black Short Sleeve Worker Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3132,
+     "judgement": "O"
+    },
+    {
+     "title": "Orange Boyfriend Linen Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "orange"
+     ],
+     "similarity": 0.3006,
+     "judgement": "O"
+    },
+    {
+     "title": "Female Red Striped Oversized Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "red"
+     ],
+     "similarity": 0.2932,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v05_1",
+   "object": "Red shirt",
+   "type_id": "shirt",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Female Red Striped Oversized Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "red"
+     ],
+     "similarity": 0.3156,
+     "judgement": "O"
+    },
+    {
+     "title": "Orange Boyfriend Linen Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "orange"
+     ],
+     "similarity": 0.3185,
+     "judgement": "O"
+    },
+    {
+     "title": "Red Grid Boxy Linen Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "red"
+     ],
+     "similarity": 0.2882,
+     "judgement": "G"
+    }
+   ]
+  },
+  {
+   "frame": "held/v05_0",
+   "object": "Red polo shirt",
+   "type_id": "polo",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.318,
+     "judgement": "O"
+    },
+    {
+     "title": "Burgundy Washed Striped Boxy Tee",
+     "product_type": "tshirt",
+     "colors": [
+      "red"
+     ],
+     "similarity": 0.2763,
+     "judgement": "O"
+    },
+    {
+     "title": "Distorted Youth Dept Jersey",
+     "product_type": "jersey",
+     "colors": [],
+     "similarity": 0.2965,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v04_1",
+   "object": "Blue shirt",
+   "type_id": "shirt",
+   "color": "blue",
+   "candidates": [
+    {
+     "title": "Black Overshirt Jacket",
+     "product_type": "overshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3301,
+     "judgement": "O"
+    },
+    {
+     "title": "Camel Brown Boyfriend Linen Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.3163,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3101,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v06_1",
+   "object": "Sweater",
+   "type_id": "sweater",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Grey English Knit Cardigan",
+     "product_type": "cardigan",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.336,
+     "judgement": "G"
+    },
+    {
+     "title": "Black Basic Oversized Crewneck",
+     "product_type": "sweatshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.2962,
+     "judgement": "O"
+    },
+    {
+     "title": "Female Pink Striped Long Sleeve Knit Top",
+     "product_type": "knit_top",
+     "colors": [
+      "pink"
+     ],
+     "similarity": 0.247,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v03_0",
+   "object": "Polo shirt",
+   "type_id": "polo",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Heavyweight white tee",
+     "product_type": "tshirt",
+     "colors": [
+      "white"
+     ],
+     "similarity": 0.3399,
+     "judgement": "O"
+    },
+    {
+     "title": "Blue Narrow Striped Boxy Polo",
+     "product_type": "polo",
+     "colors": [
+      "blue"
+     ],
+     "similarity": 0.3136,
+     "judgement": "G"
+    },
+    {
+     "title": "Brown Basic Boxy Tee",
+     "product_type": "tshirt",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.305,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v05_1",
+   "object": "Red polo shirt",
+   "type_id": "polo",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Distorted Youth Dept Jersey",
+     "product_type": "jersey",
+     "colors": [],
+     "similarity": 0.3699,
+     "judgement": "O"
+    },
+    {
+     "title": "Stoned Pizza Regular Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.352,
+     "judgement": "O"
+    },
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.3262,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v08_2",
+   "object": "Hat / cap",
+   "type_id": "hat",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Black Washed Cowboy Bucket Hat",
+     "product_type": "bucket_hat",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3702,
+     "judgement": "O"
+    },
+    {
+     "title": "Burgundy Washed Cap",
+     "product_type": "cap",
+     "colors": [
+      "red"
+     ],
+     "similarity": 0.3431,
+     "judgement": "O"
+    },
+    {
+     "title": "Mint Washed Cap",
+     "product_type": "cap",
+     "colors": [],
+     "similarity": 0.3127,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v03_0",
+   "object": "Polo shirt",
+   "type_id": "polo",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Blue Narrow Striped Boxy Polo",
+     "product_type": "polo",
+     "colors": [
+      "blue"
+     ],
+     "similarity": 0.3834,
+     "judgement": "G"
+    },
+    {
+     "title": "Heavyweight white tee",
+     "product_type": "tshirt",
+     "colors": [
+      "white"
+     ],
+     "similarity": 0.378,
+     "judgement": "O"
+    },
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.3514,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v08_2",
+   "object": "Polo shirt",
+   "type_id": "polo",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Heavyweight white tee",
+     "product_type": "tshirt",
+     "colors": [
+      "white"
+     ],
+     "similarity": 0.3877,
+     "judgement": "O"
+    },
+    {
+     "title": "Blue Narrow Striped Boxy Polo",
+     "product_type": "polo",
+     "colors": [
+      "blue"
+     ],
+     "similarity": 0.3564,
+     "judgement": "O"
+    },
+    {
+     "title": "Distorted Youth Dept Jersey",
+     "product_type": "jersey",
+     "colors": [],
+     "similarity": 0.3465,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "held/v09_2",
+   "object": "Dress",
+   "type_id": "dress",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Brown Crochet Fishnet Dress",
+     "product_type": "dress",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.3891,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v05_0",
+   "object": "T-shirt",
+   "type_id": "tshirt",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Stoned Pizza Regular Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.3959,
+     "judgement": "O"
+    },
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.3912,
+     "judgement": "O"
+    },
+    {
+     "title": "Distorted Youth Dept Jersey",
+     "product_type": "jersey",
+     "colors": [],
+     "similarity": 0.376,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v09_2",
+   "object": "Green suit",
+   "type_id": "suit",
+   "color": "green",
+   "candidates": [
+    {
+     "title": "Teal Embroidered Oversized Leather Jacket",
+     "product_type": "jacket",
+     "colors": [
+      "green"
+     ],
+     "similarity": 0.3967,
+     "judgement": "O"
+    },
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4618,
+     "judgement": "X"
+    },
+    {
+     "title": "Brown Field jacket No. 5",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4508,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v08_1",
+   "object": "Shirt",
+   "type_id": "shirt",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Female Red Striped Oversized Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "red"
+     ],
+     "similarity": 0.3983,
+     "judgement": "O"
+    },
+    {
+     "title": "Lime Green Oversized Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "green"
+     ],
+     "similarity": 0.365,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.343,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v05_1",
+   "object": "Red polo shirt",
+   "type_id": "polo",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Distorted Youth Dept Jersey",
+     "product_type": "jersey",
+     "colors": [],
+     "similarity": 0.4025,
+     "judgement": "O"
+    },
+    {
+     "title": "Stoned Pizza Regular Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.3742,
+     "judgement": "O"
+    },
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.3684,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v07_0",
+   "object": "Sweater",
+   "type_id": "sweater",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Female Black Striped Long Sleeve Knit Top",
+     "product_type": "knit_top",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4094,
+     "judgement": "O"
+    },
+    {
+     "title": "Female Pink Striped Long Sleeve Knit Top",
+     "product_type": "knit_top",
+     "colors": [
+      "pink"
+     ],
+     "similarity": 0.3822,
+     "judgement": "O"
+    },
+    {
+     "title": "Grey English Knit Cardigan",
+     "product_type": "cardigan",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.3591,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v06_1",
+   "object": "Sweater",
+   "type_id": "sweater",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Grey English Knit Cardigan",
+     "product_type": "cardigan",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.4114,
+     "judgement": "G"
+    },
+    {
+     "title": "Female Pink Striped Long Sleeve Knit Top",
+     "product_type": "knit_top",
+     "colors": [
+      "pink"
+     ],
+     "similarity": 0.3691,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Basic Oversized Crewneck",
+     "product_type": "sweatshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3418,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v08_1",
+   "object": "Shirt",
+   "type_id": "shirt",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Lime Green Oversized Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "green"
+     ],
+     "similarity": 0.4151,
+     "judgement": "O"
+    },
+    {
+     "title": "Female Red Striped Oversized Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "red"
+     ],
+     "similarity": 0.3667,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3582,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v09_0",
+   "object": "Red coat",
+   "type_id": "coat",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Kanaba Field Jacket",
+     "product_type": "jacket",
+     "colors": [],
+     "similarity": 0.4265,
+     "judgement": "O"
+    },
+    {
+     "title": "Cinnamon Corduroy Jacket",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.459,
+     "judgement": "G"
+    },
+    {
+     "title": "Biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4265,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v06_2",
+   "object": "Red jacket",
+   "type_id": "jacket",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Havan Corduroy Puffer Jacket",
+     "product_type": "jacket",
+     "colors": [],
+     "similarity": 0.4281,
+     "judgement": "O"
+    },
+    {
+     "title": "Cinnamon Corduroy Jacket",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4448,
+     "judgement": "O"
+    },
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4027,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v00_1",
+   "object": "Brown t-shirt",
+   "type_id": "tshirt",
+   "color": "brown",
+   "candidates": [
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.4298,
+     "judgement": "O"
+    },
+    {
+     "title": "Brown Basic Boxy Tee",
+     "product_type": "tshirt",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.383,
+     "judgement": "G"
+    },
+    {
+     "title": "Heavyweight white tee",
+     "product_type": "tshirt",
+     "colors": [
+      "white"
+     ],
+     "similarity": 0.4581,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v04_1",
+   "object": "Shirt",
+   "type_id": "shirt",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4307,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Overshirt Jacket",
+     "product_type": "overshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.393,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Short Sleeve Worker Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3836,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v00_1",
+   "object": "Black shorts",
+   "type_id": "shorts",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Female Black Striped Oversized Knit Shorts",
+     "product_type": "shorts",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4358,
+     "judgement": "O"
+    },
+    {
+     "title": "Black ZED Stars Sworts",
+     "product_type": "sweat_shorts",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4262,
+     "judgement": "G"
+    },
+    {
+     "title": "Female Grey Striped Oversized Shorts",
+     "product_type": "shorts",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.415,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v05_0",
+   "object": "Red t-shirt",
+   "type_id": "tshirt",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Distorted Youth Dept Jersey",
+     "product_type": "jersey",
+     "colors": [],
+     "similarity": 0.4452,
+     "judgement": "O"
+    },
+    {
+     "title": "Stoned Pizza Regular Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.3571,
+     "judgement": "O"
+    },
+    {
+     "title": "Burgundy Washed Striped Boxy Tee",
+     "product_type": "tshirt",
+     "colors": [
+      "red"
+     ],
+     "similarity": 0.3115,
+     "judgement": "G"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v08_0",
+   "object": "Sweater",
+   "type_id": "sweater",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Black Basic Oversized Crewneck",
+     "product_type": "sweatshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4477,
+     "judgement": "O"
+    },
+    {
+     "title": "Female Black Striped Long Sleeve Knit Top",
+     "product_type": "knit_top",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3786,
+     "judgement": "O"
+    },
+    {
+     "title": "Grey English Knit Cardigan",
+     "product_type": "cardigan",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.3776,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v05_0",
+   "object": "Red t-shirt",
+   "type_id": "tshirt",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Distorted Youth Dept Jersey",
+     "product_type": "jersey",
+     "colors": [],
+     "similarity": 0.4487,
+     "judgement": "O"
+    },
+    {
+     "title": "Stoned Pizza Regular Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.4329,
+     "judgement": "O"
+    },
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.4206,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v03_1",
+   "object": "Black suit",
+   "type_id": "suit",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4536,
+     "judgement": "X"
+    },
+    {
+     "title": "Brown Field jacket No. 5",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4654,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Field jacket No. 3",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3759,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v09_0",
+   "object": "Suit",
+   "type_id": "suit",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4562,
+     "judgement": "X"
+    },
+    {
+     "title": "Brown Field jacket No. 5",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.3959,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Field jacket No. 3",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3325,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v07_1",
+   "object": "Coat",
+   "type_id": "coat",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Brown Field jacket No. 5",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4594,
+     "judgement": "X"
+    },
+    {
+     "title": "Cinnamon Corduroy Jacket",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4525,
+     "judgement": "X"
+    },
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4203,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v04_1",
+   "object": "Black shirt",
+   "type_id": "shirt",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Black Overshirt Jacket",
+     "product_type": "overshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4702,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4455,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Short Sleeve Worker Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.34,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v00_0",
+   "object": "Blue suit",
+   "type_id": "suit",
+   "color": "blue",
+   "candidates": [
+    {
+     "title": "Brown Field jacket No. 5",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4771,
+     "judgement": "X"
+    },
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4575,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Field jacket No. 3",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3915,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "held/v03_0",
+   "object": "Polo shirt",
+   "type_id": "polo",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Blue Narrow Striped Boxy Polo",
+     "product_type": "polo",
+     "colors": [
+      "blue"
+     ],
+     "similarity": 0.4873,
+     "judgement": "O"
+    },
+    {
+     "title": "Heavyweight white tee",
+     "product_type": "tshirt",
+     "colors": [
+      "white"
+     ],
+     "similarity": 0.4623,
+     "judgement": "O"
+    },
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.456,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v00_0",
+   "object": "Grey sweater",
+   "type_id": "sweater",
+   "color": "grey",
+   "candidates": [
+    {
+     "title": "Grey English Knit Cardigan",
+     "product_type": "cardigan",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.4901,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Basic Oversized Crewneck",
+     "product_type": "sweatshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4995,
+     "judgement": "O"
+    },
+    {
+     "title": "Female Black Striped Long Sleeve Knit Top",
+     "product_type": "knit_top",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4571,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v09_2",
+   "object": "Red dress",
+   "type_id": "dress",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Brown Crochet Fishnet Dress",
+     "product_type": "dress",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4926,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v03_1",
+   "object": "Shirt",
+   "type_id": "shirt",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4949,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Overshirt Jacket",
+     "product_type": "overshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4662,
+     "judgement": "O"
+    },
+    {
+     "title": "Camel Brown Boyfriend Linen Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4573,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v08_0",
+   "object": "Red skirt",
+   "type_id": "skirt",
+   "color": "red",
+   "candidates": [
+    {
+     "title": "Mustard Yellow Linen Skirt",
+     "product_type": "skirt",
+     "colors": [
+      "yellow"
+     ],
+     "similarity": 0.4984,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "held/v03_0",
+   "object": "Black suit",
+   "type_id": "suit",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5004,
+     "judgement": "X"
+    },
+    {
+     "title": "Brown Field jacket No. 5",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.5161,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Field jacket No. 3",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3815,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "held/v06_2",
+   "object": "Grey shirt",
+   "type_id": "shirt",
+   "color": "grey",
+   "candidates": [
+    {
+     "title": "Lime Green Oversized Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "green"
+     ],
+     "similarity": 0.5007,
+     "judgement": "G"
+    },
+    {
+     "title": "Black Overshirt Jacket",
+     "product_type": "overshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4295,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3912,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v03_1",
+   "object": "Blue trousers",
+   "type_id": "trousers",
+   "color": "blue",
+   "candidates": [
+    {
+     "title": "Female Dark Blue Striped Boxer Pants",
+     "product_type": "lounge_pants",
+     "colors": [
+      "blue"
+     ],
+     "similarity": 0.5067,
+     "judgement": "O"
+    },
+    {
+     "title": "Female Wide-leg Yellow Tint Washed Jeans",
+     "product_type": "jeans",
+     "colors": [
+      "yellow"
+     ],
+     "similarity": 0.5674,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Flared Leggings",
+     "product_type": "leggings",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5102,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "held/v06_2",
+   "object": "Blue trousers",
+   "type_id": "trousers",
+   "color": "blue",
+   "candidates": [
+    {
+     "title": "Female Wide-leg Yellow Tint Washed Jeans",
+     "product_type": "jeans",
+     "colors": [
+      "yellow"
+     ],
+     "similarity": 0.5136,
+     "judgement": "O"
+    },
+    {
+     "title": "Female Dark Blue Striped Boxer Pants",
+     "product_type": "lounge_pants",
+     "colors": [
+      "blue"
+     ],
+     "similarity": 0.3711,
+     "judgement": "X"
+    },
+    {
+     "title": "Male Grey Loose Office Pants",
+     "product_type": "trousers",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.3942,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v09_2",
+   "object": "Shirt",
+   "type_id": "shirt",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Black Overshirt Jacket",
+     "product_type": "overshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5154,
+     "judgement": "X"
+    },
+    {
+     "title": "Camel Brown Boyfriend Linen Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4517,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.3986,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "held/v03_0",
+   "object": "Black trousers",
+   "type_id": "trousers",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Black Flared Leggings",
+     "product_type": "leggings",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5178,
+     "judgement": "O"
+    },
+    {
+     "title": "Male Grey Loose Office Pants",
+     "product_type": "trousers",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.4662,
+     "judgement": "O"
+    },
+    {
+     "title": "Dark Grey Wide Leg Sweatpants",
+     "product_type": "sweatpants",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.4619,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v09_2",
+   "object": "Brown suit",
+   "type_id": "suit",
+   "color": "brown",
+   "candidates": [
+    {
+     "title": "Teal Embroidered Oversized Leather Jacket",
+     "product_type": "jacket",
+     "colors": [
+      "green"
+     ],
+     "similarity": 0.5209,
+     "judgement": "X"
+    },
+    {
+     "title": "Cinnamon Corduroy Jacket",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4404,
+     "judgement": "O"
+    },
+    {
+     "title": "Havan Corduroy Puffer Jacket",
+     "product_type": "jacket",
+     "colors": [],
+     "similarity": 0.4795,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v04_0",
+   "object": "Black suit",
+   "type_id": "suit",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5243,
+     "judgement": "X"
+    },
+    {
+     "title": "Black Field jacket No. 3",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4526,
+     "judgement": "X"
+    },
+    {
+     "title": "Brown Field jacket No. 5",
+     "product_type": "jacket",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.5067,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v08_1",
+   "object": "Grey sneakers",
+   "type_id": "sneakers",
+   "color": "grey",
+   "candidates": [
+    {
+     "title": "Grey runner sneakers",
+     "product_type": "sneakers",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.5471,
+     "judgement": "O"
+    },
+    {
+     "title": "Runner sneakers",
+     "product_type": "sneakers",
+     "colors": [
+      "white"
+     ],
+     "similarity": 0.3775,
+     "judgement": "O"
+    },
+    {
+     "title": "Court sneakers",
+     "product_type": "sneakers",
+     "colors": [
+      "white"
+     ],
+     "similarity": 0.3564,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v06_1",
+   "object": "Shirt",
+   "type_id": "shirt",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Black Short Sleeve Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5627,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Overshirt Jacket",
+     "product_type": "overshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5437,
+     "judgement": "O"
+    },
+    {
+     "title": "Camel Brown Boyfriend Linen Shirt",
+     "product_type": "shirt",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.5095,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v08_1",
+   "object": "Trousers",
+   "type_id": "trousers",
+   "color": null,
+   "candidates": [
+    {
+     "title": "Female Wide-leg Yellow Tint Washed Jeans",
+     "product_type": "jeans",
+     "colors": [
+      "yellow"
+     ],
+     "similarity": 0.5783,
+     "judgement": "G"
+    },
+    {
+     "title": "Female Greige Super Oversized Linen Pants",
+     "product_type": "trousers",
+     "colors": [],
+     "similarity": 0.5216,
+     "judgement": "O"
+    },
+    {
+     "title": "Brown Flared Leggings",
+     "product_type": "leggings",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.5053,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v07_1",
+   "object": "Black trousers",
+   "type_id": "trousers",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Male Grey Loose Office Pants",
+     "product_type": "trousers",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.5789,
+     "judgement": "O"
+    },
+    {
+     "title": "Dark Grey Wide Leg Sweatpants",
+     "product_type": "sweatpants",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.5604,
+     "judgement": "O"
+    },
+    {
+     "title": "Black Flared Leggings",
+     "product_type": "leggings",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5226,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v00_1",
+   "object": "Brown t-shirt",
+   "type_id": "tshirt",
+   "color": "brown",
+   "candidates": [
+    {
+     "title": "Heavyweight white tee",
+     "product_type": "tshirt",
+     "colors": [
+      "white"
+     ],
+     "similarity": 0.5812,
+     "judgement": "O"
+    },
+    {
+     "title": "DNA Is Football Oversized Tee",
+     "product_type": "tshirt",
+     "colors": [],
+     "similarity": 0.5183,
+     "judgement": "O"
+    },
+    {
+     "title": "Brown Basic Boxy Tee",
+     "product_type": "tshirt",
+     "colors": [
+      "brown"
+     ],
+     "similarity": 0.4361,
+     "judgement": "G"
+    }
+   ]
+  },
+  {
+   "frame": "dev/v07_1",
+   "object": "Black trousers",
+   "type_id": "trousers",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Black Flared Leggings",
+     "product_type": "leggings",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5818,
+     "judgement": "O"
+    },
+    {
+     "title": "Male Grey Loose Office Pants",
+     "product_type": "trousers",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.585,
+     "judgement": "O"
+    },
+    {
+     "title": "Dark Grey Wide Leg Sweatpants",
+     "product_type": "sweatpants",
+     "colors": [
+      "grey"
+     ],
+     "similarity": 0.5361,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v00_0",
+   "object": "Grey suit",
+   "type_id": "suit",
+   "color": "grey",
+   "candidates": [
+    {
+     "title": "Havan Corduroy Puffer Jacket",
+     "product_type": "jacket",
+     "colors": [],
+     "similarity": 0.5922,
+     "judgement": "O"
+    },
+    {
+     "title": "Teal Embroidered Oversized Leather Jacket",
+     "product_type": "jacket",
+     "colors": [
+      "green"
+     ],
+     "similarity": 0.5732,
+     "judgement": "X"
+    },
+    {
+     "title": "Biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.4608,
+     "judgement": "X"
+    }
+   ]
+  },
+  {
+   "frame": "held/v06_1",
+   "object": "Black jacket",
+   "type_id": "jacket",
+   "color": "black",
+   "candidates": [
+    {
+     "title": "Black Overshirt Jacket",
+     "product_type": "overshirt",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5924,
+     "judgement": "O"
+    },
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5609,
+     "judgement": "O"
+    },
+    {
+     "title": "Biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.5005,
+     "judgement": "O"
+    }
+   ]
+  },
+  {
+   "frame": "held/v03_1",
+   "object": "Blue suit",
+   "type_id": "suit",
+   "color": "blue",
+   "candidates": [
+    {
+     "title": "Leather biker jacket",
+     "product_type": "jacket",
+     "colors": [
+      "black"
+     ],
+     "similarity": 0.6001,
+     "judgement": "O"
+    },
+    {
+     "title": "Teal Embroidered Oversized Leather Jacket",
+     "product_type": "jacket",
+     "colors": [
+      "green"
+     ],
+     "similarity": 0.5929,
+     "judgement": "X"
+    },
+    {
+     "title": "Havan Corduroy Puffer Jacket",
+     "product_type": "jacket",
+     "colors": [],
+     "similarity": 0.5528,
+     "judgement": "X"
+    }
+   ]
+  }
+ ]
+}

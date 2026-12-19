@@ -1,0 +1,18 @@
+import * as L from "./acceptance-lib.mjs";
+const b = await L.launch(); const c = await L.ctx(b); const p = await c.newPage();
+await L.signIn(p, "admin@sceneseen.test", L.pw("admin@sceneseen.test"));
+await p.goto(L.BASE + "/control/brands"); await p.waitForTimeout(2000);
+await L.shot(p, "A01-brand-hub");
+let t = L.timer();
+await p.getByRole("button", { name: "Add brand" }).first().click();
+const d = p.locator("main");
+await d.locator("input:not([type=url]):not([type=search])").first().fill("IN YOUR SHOE");
+await d.locator("input[type=url]").fill("https://inyourshoe.com");
+await L.shot(p, "A02-new-brand-form", false);
+await d.getByRole("button", { name: "Add brand" }).click();
+await p.waitForTimeout(3000);
+L.log("A create brand", t(), p.url());
+await L.shot(p, "A03-brand-created");
+console.log((await p.locator("main").innerText()).slice(0, 1500));
+console.log(JSON.stringify(await L.dump(p, "main"), null, 1).slice(0, 2500));
+await b.close();

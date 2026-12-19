@@ -64,6 +64,10 @@ TIER_DEFAULT = 0.50    # hand-held / medium objects
 TIER_SMALL = 0.55      # small accessories (watch, jewelry): often confused below this
 TIER_RARE = 0.65       # types that were almost never right in review (camera, headphones, cosmetics ...)
 
+# Episode analysis shows more, because a person reviews every object before viewers see it. Two blind human reviews passed
+# these two steps; what they let in must also reach the minimum area in config (decisions D13 and D19). Photo scans have no reviewer and keep the tiers above.
+EPISODE_TIERS = {TIER_LARGE: 0.30, TIER_DEFAULT: 0.40}
+
 
 def _o(id, label, category, prompts, rel, icon="", tier=TIER_DEFAULT, **kw) -> ObjectType:
     return ObjectType(id, label, category, tuple(prompts), rel, icon, min_confidence=tier, **kw)

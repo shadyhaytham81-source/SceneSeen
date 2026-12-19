@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 
-from .taxonomy import ObjectType
+from .taxonomy import EPISODE_TIERS, ObjectType
 
 W_FLOOR, W_SIZE, W_CENTER, W_PERSIST = 0.60, 0.20, 0.08, 0.12
 
@@ -44,3 +44,18 @@ def commercial_relevance(obj: ObjectType, box: list[float], seen_count: int) -> 
          "persistence": round(persistence_score(seen_count), 3)}
     presentation = W_FLOOR + W_SIZE * f["size"] + W_CENTER * f["centrality"] + W_PERSIST * f["persistence"]
     return round(obj.base_relevance * presentation, 4), f
+
+
+def episode_threshold(obj: ObjectType, cfg) -> float:
+    need = obj.min_confidence or 0.0
+    return max(cfg.min_confidence, EPISODE_TIERS.get(need, need))
+
+
+def hidden_reason(obj: ObjectType, score: float, box: list[float], relevance: float, cfg) -> str | None:
+    """Why episode analysis does not offer this detection for review; None when it does. `cfg` is the [commercial] section."""
+    if score < episode_threshold(obj, cfg):
+        return "low detector confidence"
+    # Only objects the lower episode tiers let in must also be big enough: a confident watch or earring is small and still worth a look.
+    if score < (obj.min_confidence or 0.0) and (box[2] - box[0]) * (box[3] - box[1]) < cfg.min_area:
+        return "too small in the frame"
+    return "low commercial relevance" if relevance < cfg.min_relevance else None

@@ -1,0 +1,2732 @@
+{
+ "note": "Which image model should rank similar products?  AUTOMATIC PROXY benchmark; there are no human labels, so every number below is a proxy:\n\n 1. Catalogue self-retrieval (IN YOUR SHOE, 130 products with local photos): query = one photo of a product that has several, target =\n    the same product's other photo(s). Gallery = every other photo. Measures photo-to-photo identity, not TV-crop-to-product.\n 2. Crop to own product (Cairo demo): query = a detected crop of a garment from a DIFFERENT moment than the one used as the product photo\n    (the product photo is a crop of the same object, so the right answer is true by construction); the gallery holds all demo products\n    plus the IN YOUR SHOE catalogue as distractors. Tiny (see n) and an easy near-duplicate case.\n 3. Type consistency: share of the top-k products whose catalogue type is compatible with the query type (no type filter applied).\nBoth \"full photo\" and \"garment crop\" (the platform's own OWLv2 garment cropping) galleries are measured. Run with HF_HOME set to the cache that holds the weights.\n\nUsage: python scripts/eval_similarity_models.py        Writes reports/platform/similarity_models.json",
+ "hardware": "Apple M4 (MPS)",
+ "gallery_photos": 282,
+ "products": 155,
+ "models": {
+  "openclip-b32": {
+   "dim": 512,
+   "license": "MIT",
+   "load_s": 6.0,
+   "rss_added_mb": 221,
+   "latency_ms_single_median": 12.8,
+   "throughput_img_s_batch": 115.6,
+   "bytes_per_vector": 2048,
+   "gallery_full": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.452755905511811,
+     "recall@5": 0.8346456692913385,
+     "recall@10": 0.9448818897637795
+    },
+    "iys_self_typed": {
+     "recall@1": 0.562992125984252,
+     "recall@5": 0.984251968503937,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.5826771653543307,
+     "p@5": 0.31259842519685044,
+     "p@10": 0.20905511811023622
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.351,
+      0.793,
+      0.796,
+      0.811,
+      0.828,
+      0.835,
+      0.85
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.41680455207824707,
+      0.5768702834844589,
+      0.5981305241584778
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.36666666666666664
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.18333333333333332
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.08333333333333333
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.0,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.33571428571428574,
+     "p@10": 0.24285714285714285
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.7271794871794872
+     },
+     "0.5": {
+      "correct_kept": 0.993006993006993,
+      "wrong_kept": 0.6194871794871795
+     },
+     "0.55": {
+      "correct_kept": 0.993006993006993,
+      "wrong_kept": 0.5374358974358975
+     },
+     "0.6": {
+      "correct_kept": 0.986013986013986,
+      "wrong_kept": 0.4307692307692308
+     },
+     "0.65": {
+      "correct_kept": 0.9300699300699301,
+      "wrong_kept": 0.3446153846153846
+     },
+     "0.7": {
+      "correct_kept": 0.8321678321678322,
+      "wrong_kept": 0.23897435897435898
+     },
+     "0.75": {
+      "correct_kept": 0.6713286713286714,
+      "wrong_kept": 0.17846153846153845
+     },
+     "0.8": {
+      "correct_kept": 0.43356643356643354,
+      "wrong_kept": 0.13025641025641024
+     },
+     "0.85": {
+      "correct_kept": 0.1958041958041958,
+      "wrong_kept": 0.0841025641025641
+     },
+     "0.9": {
+      "correct_kept": 0.055944055944055944,
+      "wrong_kept": 0.04205128205128205
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 143,
+     "correct_p05_p25_p50": [
+      0.6458995342254639,
+      0.7123884558677673,
+      0.7781580686569214
+     ],
+     "wrong_n": 975,
+     "wrong_p50_p75_p95": [
+      0.5688418745994568,
+      0.692375510931015,
+      0.894668710231781
+     ]
+    }
+   },
+   "gallery_garment_crop": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.610236220472441,
+     "recall@5": 0.9251968503937008,
+     "recall@10": 0.9606299212598425
+    },
+    "iys_self_typed": {
+     "recall@1": 0.6614173228346457,
+     "recall@5": 0.9724409448818898,
+     "recall@10": 0.9960629921259843
+    },
+    "iys_type_precision": {
+     "p@1": 0.7283464566929134,
+     "p@5": 0.4118110236220473,
+     "p@10": 0.28818897637795277
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.367,
+      0.785,
+      0.813,
+      0.824,
+      0.825,
+      0.855,
+      0.932
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.4834902584552765,
+      0.607615739107132,
+      0.6616983413696289
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.6333333333333333
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.4
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.21666666666666667
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.1
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.03333333333333333
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.7142857142857143,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.2857142857142857,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.3214285714285715,
+     "p@10": 0.2357142857142857
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.8
+     },
+     "0.5": {
+      "correct_kept": 0.9940476190476191,
+      "wrong_kept": 0.7252631578947368
+     },
+     "0.55": {
+      "correct_kept": 0.9940476190476191,
+      "wrong_kept": 0.6326315789473684
+     },
+     "0.6": {
+      "correct_kept": 0.9702380952380952,
+      "wrong_kept": 0.5094736842105263
+     },
+     "0.65": {
+      "correct_kept": 0.9583333333333334,
+      "wrong_kept": 0.3505263157894737
+     },
+     "0.7": {
+      "correct_kept": 0.8869047619047619,
+      "wrong_kept": 0.2294736842105263
+     },
+     "0.75": {
+      "correct_kept": 0.7857142857142857,
+      "wrong_kept": 0.16842105263157894
+     },
+     "0.8": {
+      "correct_kept": 0.6190476190476191,
+      "wrong_kept": 0.10947368421052632
+     },
+     "0.85": {
+      "correct_kept": 0.3630952380952381,
+      "wrong_kept": 0.06736842105263158
+     },
+     "0.9": {
+      "correct_kept": 0.07738095238095238,
+      "wrong_kept": 0.02
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 168,
+     "correct_p05_p25_p50": [
+      0.6795305609703064,
+      0.7695375084877014,
+      0.8222770690917969
+     ],
+     "wrong_n": 950,
+     "wrong_p50_p75_p95": [
+      0.6059558689594269,
+      0.6876838505268097,
+      0.8649841725826263
+     ]
+    }
+   }
+  },
+  "dinov2-small": {
+   "dim": 384,
+   "license": "Apache-2.0",
+   "load_s": 0.4,
+   "rss_added_mb": -115,
+   "latency_ms_single_median": 23.4,
+   "throughput_img_s_batch": 97.9,
+   "bytes_per_vector": 1536,
+   "gallery_full": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.24015748031496062,
+     "recall@5": 0.5826771653543307,
+     "recall@10": 0.7677165354330708
+    },
+    "iys_self_typed": {
+     "recall@1": 0.3464566929133858,
+     "recall@5": 0.9645669291338582,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.515748031496063,
+     "p@5": 0.29133858267716534,
+     "p@10": 0.20551181102362207
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 1.0
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.113,
+      0.631,
+      0.644,
+      0.709,
+      0.829,
+      0.894,
+      0.937
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.20382916182279587,
+      0.3322012647986411,
+      0.4295675754547119
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.2857142857142857,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6785714285714286,
+     "p@5": 0.32142857142857145,
+     "p@10": 0.25
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 0.9772727272727273,
+      "wrong_kept": 0.516504854368932
+     },
+     "0.5": {
+      "correct_kept": 0.9204545454545454,
+      "wrong_kept": 0.47572815533980584
+     },
+     "0.55": {
+      "correct_kept": 0.8977272727272727,
+      "wrong_kept": 0.4388349514563107
+     },
+     "0.6": {
+      "correct_kept": 0.8863636363636364,
+      "wrong_kept": 0.3912621359223301
+     },
+     "0.65": {
+      "correct_kept": 0.75,
+      "wrong_kept": 0.34368932038834954
+     },
+     "0.7": {
+      "correct_kept": 0.5909090909090909,
+      "wrong_kept": 0.2796116504854369
+     },
+     "0.75": {
+      "correct_kept": 0.4431818181818182,
+      "wrong_kept": 0.21262135922330097
+     },
+     "0.8": {
+      "correct_kept": 0.29545454545454547,
+      "wrong_kept": 0.15825242718446603
+     },
+     "0.85": {
+      "correct_kept": 0.19318181818181818,
+      "wrong_kept": 0.10679611650485436
+     },
+     "0.9": {
+      "correct_kept": 0.10227272727272728,
+      "wrong_kept": 0.05048543689320388
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 88,
+     "correct_p05_p25_p50": [
+      0.48497462421655657,
+      0.6608224511146545,
+      0.7301082611083984
+     ],
+     "wrong_n": 1030,
+     "wrong_p50_p75_p95": [
+      0.4645964354276657,
+      0.7262187600135803,
+      0.9032325446605677
+     ]
+    }
+   },
+   "gallery_garment_crop": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.4330708661417323,
+     "recall@5": 0.8346456692913385,
+     "recall@10": 0.9015748031496063
+    },
+    "iys_self_typed": {
+     "recall@1": 0.4921259842519685,
+     "recall@5": 0.952755905511811,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.6535433070866141,
+     "p@5": 0.36062992125984256,
+     "p@10": 0.26968503937007876
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.116,
+      0.63,
+      0.644,
+      0.717,
+      0.826,
+      0.886,
+      0.937
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.2562171220779419,
+      0.38156328499317166,
+      0.4828905463218689
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.03333333333333333
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.2857142857142857,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6785714285714286,
+     "p@5": 0.32857142857142857,
+     "p@10": 0.2535714285714286
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 0.968,
+      "wrong_kept": 0.5820745216515609
+     },
+     "0.5": {
+      "correct_kept": 0.96,
+      "wrong_kept": 0.5216515609264853
+     },
+     "0.55": {
+      "correct_kept": 0.92,
+      "wrong_kept": 0.4561933534743202
+     },
+     "0.6": {
+      "correct_kept": 0.88,
+      "wrong_kept": 0.3877139979859013
+     },
+     "0.65": {
+      "correct_kept": 0.832,
+      "wrong_kept": 0.3323262839879154
+     },
+     "0.7": {
+      "correct_kept": 0.72,
+      "wrong_kept": 0.26988922457200404
+     },
+     "0.75": {
+      "correct_kept": 0.6,
+      "wrong_kept": 0.19838872104733132
+     },
+     "0.8": {
+      "correct_kept": 0.52,
+      "wrong_kept": 0.14300100704934543
+     },
+     "0.85": {
+      "correct_kept": 0.48,
+      "wrong_kept": 0.08157099697885196
+     },
+     "0.9": {
+      "correct_kept": 0.272,
+      "wrong_kept": 0.03625377643504532
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 125,
+     "correct_p05_p25_p50": [
+      0.5233807563781738,
+      0.6940798163414001,
+      0.8327392935752869
+     ],
+     "wrong_n": 993,
+     "wrong_p50_p75_p95": [
+      0.5174900889396667,
+      0.716201663017273,
+      0.8875247240066528
+     ]
+    }
+   }
+  },
+  "marqo-fashionclip": {
+   "dim": 512,
+   "license": "Apache-2.0",
+   "load_s": 2.1,
+   "rss_added_mb": 213,
+   "latency_ms_single_median": 27.4,
+   "throughput_img_s_batch": 45.2,
+   "bytes_per_vector": 2048,
+   "gallery_full": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.531496062992126,
+     "recall@5": 0.9251968503937008,
+     "recall@10": 0.9803149606299213
+    },
+    "iys_self_typed": {
+     "recall@1": 0.6456692913385826,
+     "recall@5": 0.9881889763779528,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.6181102362204725,
+     "p@5": 0.3488188976377953,
+     "p@10": 0.24921259842519683
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.367,
+      0.819,
+      0.828,
+      0.838,
+      0.862,
+      0.882,
+      0.93
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.47814084589481354,
+      0.6122740894556046,
+      0.6682872772216797
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.6166666666666667
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.38333333333333336
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.23333333333333334
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.1
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.03333333333333333
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.35000000000000003,
+     "p@10": 0.2928571428571428
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.7872117400419287
+     },
+     "0.5": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.6855345911949685
+     },
+     "0.55": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.5681341719077568
+     },
+     "0.6": {
+      "correct_kept": 0.9817073170731707,
+      "wrong_kept": 0.41509433962264153
+     },
+     "0.65": {
+      "correct_kept": 0.9695121951219512,
+      "wrong_kept": 0.3060796645702306
+     },
+     "0.7": {
+      "correct_kept": 0.926829268292683,
+      "wrong_kept": 0.22327044025157233
+     },
+     "0.75": {
+      "correct_kept": 0.823170731707317,
+      "wrong_kept": 0.18972746331236898
+     },
+     "0.8": {
+      "correct_kept": 0.5609756097560976,
+      "wrong_kept": 0.1320754716981132
+     },
+     "0.85": {
+      "correct_kept": 0.3170731707317073,
+      "wrong_kept": 0.07547169811320754
+     },
+     "0.9": {
+      "correct_kept": 0.13414634146341464,
+      "wrong_kept": 0.027253668763102725
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 164,
+     "correct_p05_p25_p50": [
+      0.6743521839380264,
+      0.7597881704568863,
+      0.8083971738815308
+     ],
+     "wrong_n": 954,
+     "wrong_p50_p75_p95": [
+      0.575866311788559,
+      0.6821621358394623,
+      0.8666570276021954
+     ]
+    }
+   },
+   "gallery_garment_crop": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.7362204724409449,
+     "recall@5": 0.968503937007874,
+     "recall@10": 0.984251968503937
+    },
+    "iys_self_typed": {
+     "recall@1": 0.7913385826771654,
+     "recall@5": 0.9881889763779528,
+     "recall@10": 0.9960629921259843
+    },
+    "iys_type_precision": {
+     "p@1": 0.7559055118110236,
+     "p@5": 0.44173228346456694,
+     "p@10": 0.3204724409448819
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.36,
+      0.792,
+      0.82,
+      0.828,
+      0.866,
+      0.884,
+      0.927
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.524427205324173,
+      0.6564930409193038,
+      0.7175078392028809
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.8
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.5833333333333334
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.3333333333333333
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.21666666666666667
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.06666666666666667
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.7142857142857143,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.35000000000000003,
+     "p@10": 0.275
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.8396946564885496
+     },
+     "0.5": {
+      "correct_kept": 0.9950248756218906,
+      "wrong_kept": 0.7622682660850599
+     },
+     "0.55": {
+      "correct_kept": 0.9950248756218906,
+      "wrong_kept": 0.6521264994547438
+     },
+     "0.6": {
+      "correct_kept": 0.9950248756218906,
+      "wrong_kept": 0.5190839694656488
+     },
+     "0.65": {
+      "correct_kept": 0.9900497512437811,
+      "wrong_kept": 0.3446019629225736
+     },
+     "0.7": {
+      "correct_kept": 0.9800995024875622,
+      "wrong_kept": 0.21701199563794984
+     },
+     "0.75": {
+      "correct_kept": 0.900497512437811,
+      "wrong_kept": 0.1504907306434024
+     },
+     "0.8": {
+      "correct_kept": 0.7761194029850746,
+      "wrong_kept": 0.1025081788440567
+     },
+     "0.85": {
+      "correct_kept": 0.5771144278606966,
+      "wrong_kept": 0.04689203925845147
+     },
+     "0.9": {
+      "correct_kept": 0.20398009950248755,
+      "wrong_kept": 0.019629225736095966
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 201,
+     "correct_p05_p25_p50": [
+      0.7334232926368713,
+      0.80485999584198,
+      0.8669908046722412
+     ],
+     "wrong_n": 917,
+     "wrong_p50_p75_p95": [
+      0.6074779629707336,
+      0.6822630167007446,
+      0.8441798686981201
+     ]
+    }
+   }
+  },
+  "marqo-fashionsiglip": {
+   "dim": 768,
+   "license": "Apache-2.0",
+   "load_s": 4.0,
+   "rss_added_mb": -300,
+   "latency_ms_single_median": 29.0,
+   "throughput_img_s_batch": 40.7,
+   "bytes_per_vector": 3072,
+   "gallery_full": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.5708661417322834,
+     "recall@5": 0.937007874015748,
+     "recall@10": 0.9803149606299213
+    },
+    "iys_self_typed": {
+     "recall@1": 0.6614173228346457,
+     "recall@5": 0.9921259842519685,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.6377952755905512,
+     "p@5": 0.3456692913385827,
+     "p@10": 0.24921259842519683
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.517,
+      0.887,
+      0.915,
+      0.935,
+      0.938,
+      0.947,
+      0.961
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.6377034187316895,
+      0.747934329509735,
+      0.7828537225723267
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 1.0,
+       "wrong_kept": 1.0
+      },
+      "0.5": {
+       "correct_kept": 1.0,
+       "wrong_kept": 0.9833333333333333
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.9166666666666666
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.6666666666666666
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.4
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.16666666666666666
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.05
+      },
+      "0.8": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.7142857142857143,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.37857142857142856,
+     "p@10": 0.28214285714285714
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.9936842105263158
+     },
+     "0.5": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.9557894736842105
+     },
+     "0.55": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.8863157894736842
+     },
+     "0.6": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.7768421052631579
+     },
+     "0.65": {
+      "correct_kept": 0.9940476190476191,
+      "wrong_kept": 0.628421052631579
+     },
+     "0.7": {
+      "correct_kept": 0.9821428571428571,
+      "wrong_kept": 0.4905263157894737
+     },
+     "0.75": {
+      "correct_kept": 0.9642857142857143,
+      "wrong_kept": 0.33052631578947367
+     },
+     "0.8": {
+      "correct_kept": 0.875,
+      "wrong_kept": 0.19052631578947368
+     },
+     "0.85": {
+      "correct_kept": 0.6190476190476191,
+      "wrong_kept": 0.13473684210526315
+     },
+     "0.9": {
+      "correct_kept": 0.25,
+      "wrong_kept": 0.06947368421052631
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 168,
+     "correct_p05_p25_p50": [
+      0.7608604490756988,
+      0.8346397280693054,
+      0.8640949726104736
+     ],
+     "wrong_n": 950,
+     "wrong_p50_p75_p95": [
+      0.6936720013618469,
+      0.7744722813367844,
+      0.9161770761013031
+     ]
+    }
+   },
+   "gallery_garment_crop": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.7677165354330708,
+     "recall@5": 0.968503937007874,
+     "recall@10": 0.9763779527559056
+    },
+    "iys_self_typed": {
+     "recall@1": 0.8267716535433071,
+     "recall@5": 0.9881889763779528,
+     "recall@10": 0.9960629921259843
+    },
+    "iys_type_precision": {
+     "p@1": 0.7440944881889764,
+     "p@5": 0.4464566929133858,
+     "p@10": 0.331496062992126
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.529,
+      0.881,
+      0.91,
+      0.932,
+      0.938,
+      0.958,
+      0.972
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.6212245225906372,
+      0.7456001579761504,
+      0.7952814698219299
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 1.0,
+       "wrong_kept": 1.0
+      },
+      "0.5": {
+       "correct_kept": 1.0,
+       "wrong_kept": 0.95
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.8166666666666667
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.6666666666666666
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.4166666666666667
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.15
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.05
+      },
+      "0.8": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.7142857142857143,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.37857142857142856,
+     "p@10": 0.2857142857142857
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.9966960352422908
+     },
+     "0.5": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.9724669603524229
+     },
+     "0.55": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.9151982378854625
+     },
+     "0.6": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.8270925110132159
+     },
+     "0.65": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.7048458149779736
+     },
+     "0.7": {
+      "correct_kept": 0.9904761904761905,
+      "wrong_kept": 0.525330396475771
+     },
+     "0.75": {
+      "correct_kept": 0.9761904761904762,
+      "wrong_kept": 0.33370044052863435
+     },
+     "0.8": {
+      "correct_kept": 0.9428571428571428,
+      "wrong_kept": 0.16409691629955947
+     },
+     "0.85": {
+      "correct_kept": 0.8047619047619048,
+      "wrong_kept": 0.10572687224669604
+     },
+     "0.9": {
+      "correct_kept": 0.5857142857142857,
+      "wrong_kept": 0.04955947136563876
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 210,
+     "correct_p05_p25_p50": [
+      0.7962726086378098,
+      0.8625123500823975,
+      0.9176612496376038
+     ],
+     "wrong_n": 908,
+     "wrong_p50_p75_p95": [
+      0.7083020806312561,
+      0.7707110047340393,
+      0.8988838672637939
+     ]
+    }
+   }
+  },
+  "openclip-b32+dinov2-small": {
+   "dim": 896,
+   "fusion": "concat of unit vectors / sqrt(2) = mean cosine",
+   "gallery_full": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.31496062992125984,
+     "recall@5": 0.7598425196850394,
+     "recall@10": 0.889763779527559
+    },
+    "iys_self_typed": {
+     "recall@1": 0.421259842519685,
+     "recall@5": 0.9881889763779528,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.5866141732283464,
+     "p@5": 0.3102362204724409,
+     "p@10": 0.21614173228346453
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 1.0
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.232,
+      0.712,
+      0.739,
+      0.78,
+      0.813,
+      0.852,
+      0.883
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.30784420669078827,
+      0.4119972631335258,
+      0.5029354691505432
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.03333333333333333
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.2857142857142857,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.0,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6785714285714286,
+     "p@5": 0.35000000000000003,
+     "p@10": 0.2714285714285714
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 0.9813084112149533,
+      "wrong_kept": 0.5776458951533135
+     },
+     "0.5": {
+      "correct_kept": 0.9719626168224299,
+      "wrong_kept": 0.5222551928783383
+     },
+     "0.55": {
+      "correct_kept": 0.9532710280373832,
+      "wrong_kept": 0.4599406528189911
+     },
+     "0.6": {
+      "correct_kept": 0.9065420560747663,
+      "wrong_kept": 0.39762611275964393
+     },
+     "0.65": {
+      "correct_kept": 0.8037383177570093,
+      "wrong_kept": 0.3353115727002967
+     },
+     "0.7": {
+      "correct_kept": 0.7102803738317757,
+      "wrong_kept": 0.2532146389713155
+     },
+     "0.75": {
+      "correct_kept": 0.4953271028037383,
+      "wrong_kept": 0.19287833827893175
+     },
+     "0.8": {
+      "correct_kept": 0.32710280373831774,
+      "wrong_kept": 0.1414441147378833
+     },
+     "0.85": {
+      "correct_kept": 0.1588785046728972,
+      "wrong_kept": 0.10880316518298715
+     },
+     "0.9": {
+      "correct_kept": 0.07476635514018691,
+      "wrong_kept": 0.03165182987141444
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 107,
+     "correct_p05_p25_p50": [
+      0.5676996409893036,
+      0.6815111339092255,
+      0.7496256828308105
+     ],
+     "wrong_n": 1011,
+     "wrong_p50_p75_p95": [
+      0.5139598846435547,
+      0.7012011706829071,
+      0.8833798170089722
+     ]
+    }
+   },
+   "gallery_garment_crop": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.5590551181102362,
+     "recall@5": 0.9173228346456693,
+     "recall@10": 0.9566929133858267
+    },
+    "iys_self_typed": {
+     "recall@1": 0.6023622047244095,
+     "recall@5": 0.9724409448818898,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.7244094488188977,
+     "p@5": 0.40078740157480314,
+     "p@10": 0.2909448818897638
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.242,
+      0.727,
+      0.734,
+      0.786,
+      0.806,
+      0.85,
+      0.935
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.37767259776592255,
+      0.48503157794475554,
+      0.5722944736480713
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.08333333333333333
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6785714285714286,
+     "p@5": 0.35714285714285715,
+     "p@10": 0.2571428571428572
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 0.9934640522875817,
+      "wrong_kept": 0.6901554404145078
+     },
+     "0.5": {
+      "correct_kept": 0.9738562091503268,
+      "wrong_kept": 0.5979274611398964
+     },
+     "0.55": {
+      "correct_kept": 0.954248366013072,
+      "wrong_kept": 0.5191709844559586
+     },
+     "0.6": {
+      "correct_kept": 0.934640522875817,
+      "wrong_kept": 0.39896373056994816
+     },
+     "0.65": {
+      "correct_kept": 0.8888888888888888,
+      "wrong_kept": 0.29015544041450775
+     },
+     "0.7": {
+      "correct_kept": 0.7908496732026143,
+      "wrong_kept": 0.22901554404145077
+     },
+     "0.75": {
+      "correct_kept": 0.6470588235294118,
+      "wrong_kept": 0.16373056994818652
+     },
+     "0.8": {
+      "correct_kept": 0.49673202614379086,
+      "wrong_kept": 0.11813471502590674
+     },
+     "0.85": {
+      "correct_kept": 0.3790849673202614,
+      "wrong_kept": 0.06217616580310881
+     },
+     "0.9": {
+      "correct_kept": 0.13071895424836602,
+      "wrong_kept": 0.03005181347150259
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 153,
+     "correct_p05_p25_p50": [
+      0.560676109790802,
+      0.7220327258110046,
+      0.7987863421440125
+     ],
+     "wrong_n": 965,
+     "wrong_p50_p75_p95": [
+      0.5549202561378479,
+      0.6854530572891235,
+      0.8735437989234924
+     ]
+    }
+   }
+  },
+  "marqo-fashionclip+dinov2-small": {
+   "dim": 896,
+   "fusion": "concat of unit vectors / sqrt(2) = mean cosine",
+   "gallery_full": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.38188976377952755,
+     "recall@5": 0.8503937007874016,
+     "recall@10": 0.9330708661417323
+    },
+    "iys_self_typed": {
+     "recall@1": 0.4881889763779528,
+     "recall@5": 0.9881889763779528,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.594488188976378,
+     "p@5": 0.33228346456692914,
+     "p@10": 0.2291338582677165
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 1.0
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.24,
+      0.729,
+      0.763,
+      0.786,
+      0.833,
+      0.856,
+      0.933
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.3291455805301666,
+      0.449576373398304,
+      0.5079463720321655
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.05
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.7142857142857143,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.2857142857142857,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6785714285714286,
+     "p@5": 0.36428571428571427,
+     "p@10": 0.2857142857142857
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 0.9919354838709677,
+      "wrong_kept": 0.6096579476861167
+     },
+     "0.5": {
+      "correct_kept": 0.9758064516129032,
+      "wrong_kept": 0.5311871227364185
+     },
+     "0.55": {
+      "correct_kept": 0.9758064516129032,
+      "wrong_kept": 0.4396378269617706
+     },
+     "0.6": {
+      "correct_kept": 0.9354838709677419,
+      "wrong_kept": 0.3843058350100604
+     },
+     "0.65": {
+      "correct_kept": 0.8306451612903226,
+      "wrong_kept": 0.30784708249496984
+     },
+     "0.7": {
+      "correct_kept": 0.7661290322580645,
+      "wrong_kept": 0.24346076458752516
+     },
+     "0.75": {
+      "correct_kept": 0.5967741935483871,
+      "wrong_kept": 0.17706237424547283
+     },
+     "0.8": {
+      "correct_kept": 0.3790322580645161,
+      "wrong_kept": 0.1398390342052314
+     },
+     "0.85": {
+      "correct_kept": 0.25,
+      "wrong_kept": 0.09154929577464789
+     },
+     "0.9": {
+      "correct_kept": 0.08870967741935484,
+      "wrong_kept": 0.03219315895372234
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 124,
+     "correct_p05_p25_p50": [
+      0.5894531011581421,
+      0.7023649215698242,
+      0.7736237943172455
+     ],
+     "wrong_n": 994,
+     "wrong_p50_p75_p95": [
+      0.519337922334671,
+      0.6921012699604034,
+      0.8738262057304382
+     ]
+    }
+   },
+   "gallery_garment_crop": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.6338582677165354,
+     "recall@5": 0.937007874015748,
+     "recall@10": 0.9645669291338582
+    },
+    "iys_self_typed": {
+     "recall@1": 0.6929133858267716,
+     "recall@5": 0.9803149606299213,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.7125984251968503,
+     "p@5": 0.4267716535433071,
+     "p@10": 0.30590551181102366
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.238,
+      0.736,
+      0.757,
+      0.792,
+      0.823,
+      0.839,
+      0.932
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.390334352850914,
+      0.4979006975889206,
+      0.5539707541465759
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.16666666666666666
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.03333333333333333
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.7142857142857143,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.36428571428571427,
+     "p@10": 0.28214285714285714
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 0.9943181818181818,
+      "wrong_kept": 0.6932059447983014
+     },
+     "0.5": {
+      "correct_kept": 0.9886363636363636,
+      "wrong_kept": 0.6210191082802548
+     },
+     "0.55": {
+      "correct_kept": 0.9715909090909091,
+      "wrong_kept": 0.5
+     },
+     "0.6": {
+      "correct_kept": 0.9318181818181818,
+      "wrong_kept": 0.3970276008492569
+     },
+     "0.65": {
+      "correct_kept": 0.875,
+      "wrong_kept": 0.30254777070063693
+     },
+     "0.7": {
+      "correct_kept": 0.8409090909090909,
+      "wrong_kept": 0.21762208067940553
+     },
+     "0.75": {
+      "correct_kept": 0.6875,
+      "wrong_kept": 0.15817409766454352
+     },
+     "0.8": {
+      "correct_kept": 0.5568181818181818,
+      "wrong_kept": 0.10084925690021232
+     },
+     "0.85": {
+      "correct_kept": 0.4147727272727273,
+      "wrong_kept": 0.06369426751592357
+     },
+     "0.9": {
+      "correct_kept": 0.23863636363636365,
+      "wrong_kept": 0.01592356687898089
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 176,
+     "correct_p05_p25_p50": [
+      0.578057587146759,
+      0.7349097728729248,
+      0.8218043446540833
+     ],
+     "wrong_n": 942,
+     "wrong_p50_p75_p95": [
+      0.5500407218933105,
+      0.6769745349884033,
+      0.8557395339012146
+     ]
+    }
+   }
+  },
+  "openclip-b32+marqo-fashionclip": {
+   "dim": 1024,
+   "fusion": "concat of unit vectors / sqrt(2) = mean cosine",
+   "gallery_full": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.515748031496063,
+     "recall@5": 0.889763779527559,
+     "recall@10": 0.9763779527559056
+    },
+    "iys_self_typed": {
+     "recall@1": 0.6299212598425197,
+     "recall@5": 0.9881889763779528,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.6377952755905512,
+     "p@5": 0.3362204724409449,
+     "p@10": 0.2322834645669291
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.359,
+      0.81,
+      0.815,
+      0.817,
+      0.856,
+      0.858,
+      0.879
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.4446088820695877,
+      0.5819522202014923,
+      0.6279675364494324
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.45
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.25
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.13333333333333333
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.0,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6785714285714286,
+     "p@5": 0.32857142857142857,
+     "p@10": 0.28928571428571426
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.7620041753653445
+     },
+     "0.5": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.6555323590814196
+     },
+     "0.55": {
+      "correct_kept": 0.99375,
+      "wrong_kept": 0.5438413361169102
+     },
+     "0.6": {
+      "correct_kept": 0.98125,
+      "wrong_kept": 0.4123173277661795
+     },
+     "0.65": {
+      "correct_kept": 0.96875,
+      "wrong_kept": 0.3089770354906054
+     },
+     "0.7": {
+      "correct_kept": 0.9,
+      "wrong_kept": 0.21711899791231734
+     },
+     "0.75": {
+      "correct_kept": 0.73125,
+      "wrong_kept": 0.1722338204592902
+     },
+     "0.8": {
+      "correct_kept": 0.46875,
+      "wrong_kept": 0.12421711899791232
+     },
+     "0.85": {
+      "correct_kept": 0.2625,
+      "wrong_kept": 0.09290187891440502
+     },
+     "0.9": {
+      "correct_kept": 0.075,
+      "wrong_kept": 0.028183716075156576
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 160,
+     "correct_p05_p25_p50": [
+      0.6682276725769043,
+      0.7406919896602631,
+      0.7919630408287048
+     ],
+     "wrong_n": 958,
+     "wrong_p50_p75_p95": [
+      0.5655737221240997,
+      0.6830734759569168,
+      0.880232760310173
+     ]
+    }
+   },
+   "gallery_garment_crop": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.7165354330708661,
+     "recall@5": 0.952755905511811,
+     "recall@10": 0.9724409448818898
+    },
+    "iys_self_typed": {
+     "recall@1": 0.7598425196850394,
+     "recall@5": 0.9763779527559056,
+     "recall@10": 0.9960629921259843
+    },
+    "iys_type_precision": {
+     "p@1": 0.7519685039370079,
+     "p@5": 0.43149606299212595,
+     "p@10": 0.31259842519685044
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.364,
+      0.803,
+      0.803,
+      0.826,
+      0.854,
+      0.861,
+      0.93
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.5006477981805801,
+      0.6310662955045699,
+      0.6433748006820679
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.7333333333333333
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.5
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.26666666666666666
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.18333333333333332
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.14285714285714285,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.34285714285714286,
+     "p@10": 0.2571428571428571
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.8227027027027027
+     },
+     "0.5": {
+      "correct_kept": 0.9948186528497409,
+      "wrong_kept": 0.7329729729729729
+     },
+     "0.55": {
+      "correct_kept": 0.9948186528497409,
+      "wrong_kept": 0.6356756756756756
+     },
+     "0.6": {
+      "correct_kept": 0.9948186528497409,
+      "wrong_kept": 0.5027027027027027
+     },
+     "0.65": {
+      "correct_kept": 0.9844559585492227,
+      "wrong_kept": 0.3308108108108108
+     },
+     "0.7": {
+      "correct_kept": 0.9326424870466321,
+      "wrong_kept": 0.20432432432432432
+     },
+     "0.75": {
+      "correct_kept": 0.8341968911917098,
+      "wrong_kept": 0.1535135135135135
+     },
+     "0.8": {
+      "correct_kept": 0.6683937823834197,
+      "wrong_kept": 0.09621621621621622
+     },
+     "0.85": {
+      "correct_kept": 0.49740932642487046,
+      "wrong_kept": 0.05189189189189189
+     },
+     "0.9": {
+      "correct_kept": 0.13989637305699482,
+      "wrong_kept": 0.01945945945945946
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 193,
+     "correct_p05_p25_p50": [
+      0.6831932663917542,
+      0.7822321057319641,
+      0.8483477830886841
+     ],
+     "wrong_n": 925,
+     "wrong_p50_p75_p95": [
+      0.6005904078483582,
+      0.6810673475265503,
+      0.8596398591995237
+     ]
+    }
+   }
+  },
+  "marqo-fashionsiglip+dinov2-small": {
+   "dim": 1152,
+   "fusion": "concat of unit vectors / sqrt(2) = mean cosine",
+   "gallery_full": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.36220472440944884,
+     "recall@5": 0.8031496062992126,
+     "recall@10": 0.9094488188976378
+    },
+    "iys_self_typed": {
+     "recall@1": 0.46062992125984253,
+     "recall@5": 0.9881889763779528,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.6023622047244095,
+     "p@5": 0.32362204724409455,
+     "p@10": 0.22677165354330706
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.315,
+      0.759,
+      0.779,
+      0.835,
+      0.884,
+      0.915,
+      0.942
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.4051232933998108,
+      0.5111118912696838,
+      0.572140634059906
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.3
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.1
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.2857142857142857,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6785714285714286,
+     "p@5": 0.3428571428571429,
+     "p@10": 0.2785714285714286
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.6943056943056943
+     },
+     "0.5": {
+      "correct_kept": 0.9914529914529915,
+      "wrong_kept": 0.6253746253746254
+     },
+     "0.55": {
+      "correct_kept": 0.9829059829059829,
+      "wrong_kept": 0.5494505494505495
+     },
+     "0.6": {
+      "correct_kept": 0.9658119658119658,
+      "wrong_kept": 0.46653346653346656
+     },
+     "0.65": {
+      "correct_kept": 0.9230769230769231,
+      "wrong_kept": 0.3996003996003996
+     },
+     "0.7": {
+      "correct_kept": 0.8376068376068376,
+      "wrong_kept": 0.3106893106893107
+     },
+     "0.75": {
+      "correct_kept": 0.6837606837606838,
+      "wrong_kept": 0.22777222777222778
+     },
+     "0.8": {
+      "correct_kept": 0.47863247863247865,
+      "wrong_kept": 0.16383616383616384
+     },
+     "0.85": {
+      "correct_kept": 0.2564102564102564,
+      "wrong_kept": 0.11988011988011989
+     },
+     "0.9": {
+      "correct_kept": 0.09401709401709402,
+      "wrong_kept": 0.055944055944055944
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 117,
+     "correct_p05_p25_p50": [
+      0.63168386220932,
+      0.7393359541893005,
+      0.7945420742034912
+     ],
+     "wrong_n": 1001,
+     "wrong_p50_p75_p95": [
+      0.5799939036369324,
+      0.7306006550788879,
+      0.9026790261268616
+     ]
+    }
+   },
+   "gallery_garment_crop": {
+    "iys_self": {
+     "n": 254,
+     "recall@1": 0.5787401574803149,
+     "recall@5": 0.9488188976377953,
+     "recall@10": 0.968503937007874
+    },
+    "iys_self_typed": {
+     "recall@1": 0.6456692913385826,
+     "recall@5": 0.9724409448818898,
+     "recall@10": 1.0
+    },
+    "iys_type_precision": {
+     "p@1": 0.7125984251968503,
+     "p@5": 0.4244094488188977,
+     "p@10": 0.30275590551181103
+    },
+    "cairo_crop_to_product": {
+     "n": 7,
+     "recall@1": 0.8571428571428571,
+     "recall@5": 0.8571428571428571,
+     "recall@10": 0.8571428571428571
+    },
+    "cairo_crop_to_product_typed": {
+     "recall@1": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0
+    },
+    "cairo_scores": {
+     "correct": [
+      0.323,
+      0.762,
+      0.77,
+      0.838,
+      0.882,
+      0.909,
+      0.955
+     ],
+     "wrong_same_type_p50_p95_max": [
+      0.44727903604507446,
+      0.5188310533761978,
+      0.5868133902549744
+     ],
+     "floor_table": {
+      "0.45": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.45
+      },
+      "0.5": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.15
+      },
+      "0.55": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.016666666666666666
+      },
+      "0.6": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.65": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.7": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.75": {
+       "correct_kept": 0.8571428571428571,
+       "wrong_kept": 0.0
+      },
+      "0.8": {
+       "correct_kept": 0.5714285714285714,
+       "wrong_kept": 0.0
+      },
+      "0.85": {
+       "correct_kept": 0.42857142857142855,
+       "wrong_kept": 0.0
+      },
+      "0.9": {
+       "correct_kept": 0.2857142857142857,
+       "wrong_kept": 0.0
+      }
+     }
+    },
+    "cairo_top1_by_type": {
+     "sunglasses": [
+      2,
+      2
+     ],
+     "jewelry": [
+      1,
+      2
+     ],
+     "jacket": [
+      2,
+      2
+     ],
+     "tshirt": [
+      1,
+      1
+     ]
+    },
+    "crop_type_consistency": {
+     "crops": 28,
+     "p@1": 0.6428571428571429,
+     "p@5": 0.35714285714285715,
+     "p@10": 0.2857142857142857
+    },
+    "iys_floor_table": {
+     "0.45": {
+      "correct_kept": 1.0,
+      "wrong_kept": 0.7704402515723271
+     },
+     "0.5": {
+      "correct_kept": 0.9939024390243902,
+      "wrong_kept": 0.7012578616352201
+     },
+     "0.55": {
+      "correct_kept": 0.9939024390243902,
+      "wrong_kept": 0.6163522012578616
+     },
+     "0.6": {
+      "correct_kept": 0.9695121951219512,
+      "wrong_kept": 0.5083857442348009
+     },
+     "0.65": {
+      "correct_kept": 0.9451219512195121,
+      "wrong_kept": 0.3909853249475891
+     },
+     "0.7": {
+      "correct_kept": 0.8414634146341463,
+      "wrong_kept": 0.2861635220125786
+     },
+     "0.75": {
+      "correct_kept": 0.8170731707317073,
+      "wrong_kept": 0.20440251572327045
+     },
+     "0.8": {
+      "correct_kept": 0.6402439024390244,
+      "wrong_kept": 0.14360587002096437
+     },
+     "0.85": {
+      "correct_kept": 0.4695121951219512,
+      "wrong_kept": 0.09224318658280922
+     },
+     "0.9": {
+      "correct_kept": 0.3475609756097561,
+      "wrong_kept": 0.04821802935010482
+     }
+    },
+    "iys_scores_typed": {
+     "correct_top1_n": 164,
+     "correct_p05_p25_p50": [
+      0.6387495517730712,
+      0.7681949287652969,
+      0.8427614569664001
+     ],
+     "wrong_n": 954,
+     "wrong_p50_p75_p95": [
+      0.6020170450210571,
+      0.7155724167823792,
+      0.8955972790718079
+     ]
+    }
+   }
+  }
+ }
+}

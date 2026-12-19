@@ -1,0 +1,15 @@
+import * as L from "./acceptance-lib.mjs";
+const S = "/private/tmp/claude-501/s/053083871445/scratchpad/kan";
+const K = "f80c2fd4-daec-4818-96fa-669a61c8262f";
+const files = process.argv.slice(2).map(f => S + "/" + f);
+const b = await L.launch(); const p = await (await L.ctx(b)).newPage();
+await L.signIn(p, "qa+brand@sceneseen.test", null);
+await p.goto(L.BASE + `/business/${K}/import`); await p.waitForTimeout(3500);
+await p.getByText("Product photos", { exact: true }).first().click(); await p.waitForTimeout(1500);
+await L.shot(p, "B12-photos-tab" + (process.env.TAG||""), false);
+const t = L.timer();
+await p.locator("input[type=file]").first().setInputFiles(files); await p.waitForTimeout(6000);
+await p.getByRole("button", { name: "Upload photos" }).click(); await p.waitForTimeout(6000); L.log("B photos uploaded", t());
+await L.shot(p, "B13-photos-result" + (process.env.TAG||""));
+console.log((await p.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 1500));
+await b.close();

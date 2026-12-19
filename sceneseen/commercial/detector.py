@@ -24,6 +24,9 @@ log = logging.getLogger(__name__)
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")   # single unsupported ops fall back to CPU
 
 
+PAD_PATCHES = 2     # rows or columns of padding the unpadded path keeps
+
+
 class DetectorUnavailable(RuntimeError):
     """The commercial detector cannot be used (download failed, out of memory, missing library)."""
 
@@ -46,8 +49,12 @@ MODELS = {
 
 
 def pick_device(preferred: str = "auto") -> str:
+    import os
+
     import torch
 
+    if preferred == "auto" and os.environ.get("SCENESEEN_DEVICE"):
+        return os.environ["SCENESEEN_DEVICE"]
     if preferred != "auto":
         return preferred
     if torch.cuda.is_available():
@@ -106,14 +113,44 @@ class HFDetector:
         self._model.to("cpu")
 
     # ---- inference
-    def _run(self, images: list, queries: list[str]) -> list[list[tuple[int, float, list[float]]]]:
+    def _forward_unpadded(self, images: list, queries: list[str]):
+        """OWLv2 on the patches that hold picture. It pads every image to a square with blank patches, so almost half of its work
+        on a 16:9 frame is spent on nothing. Patch positions are kept, and PAD_PATCHES rows of padding stay because the model was
+        trained with it. Scores move by about 0.01 on average and 0.05 at most (docs/AI_BENCHMARK.md)."""
+        import math
+        from types import SimpleNamespace
+
+        import torch
+
+        m, n = self._model, self._model.num_patches_height
+        w, h = images[0].size
+        rows, cols = (min(n, math.ceil(side / max(w, h) * n) + PAD_PATCHES) for side in (h, w))
+        keep = (torch.arange(rows)[:, None] * n + torch.arange(cols)[None]).flatten().to(self.device)
+        inp = self._proc(text=[queries], images=images, return_tensors="pt").to(self.device)
+        text = m.owlv2.get_text_features(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"])
+        text = getattr(text, "pooler_output", text)
+        vision = m.owlv2.vision_model
+        x = vision.embeddings(inp["pixel_values"])
+        x = torch.cat([x[:, :1], x[:, 1:][:, keep]], 1)
+        x = vision.post_layernorm(vision.encoder(inputs_embeds=vision.pre_layernorm(x)).last_hidden_state)
+        feats = m.layer_norm(x[:, 1:] * x[:, :1])
+        logits, _ = m.class_head(feats, text[None].expand(len(images), -1, -1), None)
+        return SimpleNamespace(logits=logits, pred_boxes=torch.sigmoid(m.box_head(feats) + m.box_bias.to(self.device)[keep]))
+
+    def _run(self, images: list, queries: list[str], skip_padding: bool = False) -> list[list[tuple[int, float, list[float]]]]:
         import torch
 
         sizes = [(im.height, im.width) for im in images]
         with torch.no_grad():
             if self.spec.family == "owlv2":
-                inp = self._proc(text=[queries] * len(images), images=images, return_tensors="pt").to(self.device)
-                out = self._model(**inp)
+                out = None
+                if skip_padding and len(set(sizes)) == 1:
+                    try:
+                        out = self._forward_unpadded(images, queries)
+                    except (AttributeError, TypeError) as e:    # another transformers release: its internals moved
+                        log.warning("detector cannot skip padding (%s: %s); using the full square", type(e).__name__, e)
+                if out is None:
+                    out = self._model(**self._proc(text=[queries] * len(images), images=images, return_tensors="pt").to(self.device))
                 res = self._proc.post_process_grounded_object_detection(
                     out, threshold=self.store_threshold, target_sizes=sizes, text_labels=[queries] * len(images))
             else:
@@ -139,7 +176,12 @@ class HFDetector:
             results.append(dets)
         return results
 
-    def detect(self, images: list[np.ndarray], prompts: list[str]) -> list[list[tuple[int, float, list[float]]]]:
+    def detect_frames(self, images: list[np.ndarray], prompts: list[str]) -> list[list[tuple[int, float, list[float]]]]:
+        """`detect` for film frames, without the padding: over twice as fast. Episode analysis only; viewer photos use `detect`,
+        whose thresholds were set on its scores."""
+        return self.detect(images, prompts, skip_padding=True)
+
+    def detect(self, images: list[np.ndarray], prompts: list[str], skip_padding: bool = False) -> list[list[tuple[int, float, list[float]]]]:
         """Per image: [(prompt_index, score, [x1, y1, x2, y2] as fractions of the frame)]."""
         from PIL import Image
 
@@ -150,13 +192,13 @@ class HFDetector:
         for i in range(0, len(pil), self.batch_size):
             chunk = pil[i:i + self.batch_size]
             try:
-                out += self._run(chunk, queries)
+                out += self._run(chunk, queries, skip_padding)
             except Exception as e:
                 if self.device == "cpu":
                     raise DetectorUnavailable(f"detector inference failed: {type(e).__name__}: {e}") from e
                 self._to_cpu(e)
                 try:
-                    out += self._run(chunk, queries)
+                    out += self._run(chunk, queries, skip_padding)
                 except Exception as e2:
                     raise DetectorUnavailable(f"detector inference failed on CPU: {type(e2).__name__}: {e2}") from e2
         return out

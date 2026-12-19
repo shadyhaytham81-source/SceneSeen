@@ -1,0 +1,43 @@
+# Staging API and AI worker from one image. Nothing is exposed: the API listens on this machine only, and HTTPS is added in front of it
+# (a tunnel or a load balancer), which is a separate, approved step.
+#   export STAGING_ENV=~/.config/sceneseen/staging-api.env MODELS=~/.cache/sceneseen-hf
+#   docker compose -f infra/staging/compose.yml build
+#   docker compose -f infra/staging/compose.yml run --rm migrate      once per release, before the new version starts
+#   docker compose -f infra/staging/compose.yml up -d api worker
+name: sceneseen-staging
+x-app: &app
+  build: { context: ../.., dockerfile: infra/Dockerfile }
+  image: sceneseen:staging
+  env_file: ["${STAGING_ENV:?path of the filled api.env, outside the repository}"]
+  environment: { HF_HOME: /models, SCENESEEN_VAR: /app/data }
+  volumes:
+    - "${MODELS:?folder with the downloaded model weights}:/models:ro"
+    - cache:/app/data
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+services:
+  migrate:
+    <<: *app
+    profiles: [release]
+    command: ["python", "-m", "backend", "migrate"]
+    healthcheck: { disable: true }
+  api:
+    <<: *app
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    mem_limit: 4g
+  worker:
+    <<: *app
+    restart: unless-stopped
+    command: ["python", "-m", "backend", "worker"]
+    mem_limit: 6g
+    stop_grace_period: 60s
+    healthcheck:                # the worker serves no page: it is alive while its own heartbeat in the database is fresh
+      test: ["CMD", "python", "-m", "backend.services.worker_health"]
+      interval: 60s
+      timeout: 30s
+      start_period: 180s
+      retries: 3
+volumes:
+  cache:

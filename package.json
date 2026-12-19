@@ -1,0 +1,12 @@
+{
+  "name": "sceneseen",
+  "private": true,
+  "packageManager": "pnpm@10.28.2",
+  "scripts": {
+    "web": "pnpm --filter @sceneseen/web dev",
+    "mobile": "pnpm --filter @sceneseen/mobile start",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm --filter @sceneseen/web build"
+  }
+}
