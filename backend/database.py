@@ -61,6 +61,12 @@ class Database:
         for i in range(0, len(rows), 500):
             self._queue.put((table, rows[i:i + 500], key))
 
+    def remove(self, table: str, **where: str) -> None:
+        """Delete, soon: after the saves queued before it."""
+        if not where:
+            raise ValueError("refusing to delete a whole table")
+        self._queue.put((table, None, where))
+
     def flush(self) -> None:
         """Wait until everything queued has been sent."""
         self._queue.join()
@@ -69,7 +75,10 @@ class Database:
         while True:
             table, rows, key = self._queue.get()
             try:
-                self.write(table, rows, key)
+                if rows is None:
+                    self.delete(table, **key)
+                else:
+                    self.write(table, rows, key)
             except Exception:
                 log.exception("%d rows could not be saved to '%s'", len(rows), table)
             finally:

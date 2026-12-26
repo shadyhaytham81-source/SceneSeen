@@ -4,9 +4,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
 
-from ..deps import get_catalogue, get_store
+from ..deps import get_catalogue, get_cutouts, get_store
 from ..schemas import ProductDetail
 from ..services.catalogue import Catalogue
+from ..services.cutouts import Cutouts
 from ..services.imaging import thumbnail
 from ..store import Store
 
@@ -15,13 +16,26 @@ CACHE = {"Cache-Control": "public, max-age=604800"}
 
 
 @router.get("/products/{product_id}", response_model=ProductDetail)
-def product(product_id: str, store: Store = Depends(get_store), catalogue: Catalogue | None = Depends(get_catalogue)):
+def product(product_id: str, image: str | None = None, store: Store = Depends(get_store), catalogue: Catalogue | None = Depends(get_catalogue)):
     p = store.products.get(product_id)
     if not p:
         raise HTTPException(404, "unknown product")
     images = catalogue.photos(p.id) if catalogue else []
+    if catalogue and image in images:                    # opened from a scan: start with the photo that was tapped
+        images = [image, *(i for i in images if i != image)]
+        p = catalogue.shown(p.id, image)
     return ProductDetail(product=p, images=images or ([p.image_url] if p.image_url else []),
-                         similar=catalogue.similar(p.id, 6) if catalogue else [], link=f"/r/{p.id}")
+                         similar=catalogue.similar(p.id, 6, p.image_url) if catalogue else [], link=f"/r/{p.id}")
+
+
+@router.get("/products/{product_id}/cutout")
+def cutout(product_id: str, image: str, catalogue: Catalogue | None = Depends(get_catalogue), cutouts: Cutouts = Depends(get_cutouts)):
+    """One of the product's own photos without its background. 404: there is no good one, show the photo itself."""
+    file = catalogue.photo_file(product_id, image) if catalogue else None
+    done = cutouts.get(file) if file else None
+    if not done:
+        raise HTTPException(404, "no cut-out")
+    return FileResponse(done, media_type="image/webp", headers=CACHE)
 
 
 @router.get("/media/{brand}/{path:path}", include_in_schema=False)

@@ -82,6 +82,7 @@ class ProductDetail(BaseModel):
 class ScanInputKind(str, Enum):
     camera = "camera"                    # photo of a TV / laptop screen (main method)
     screenshot = "screenshot"
+    video = "video"                      # a few seconds of the screen: several looks at each garment
 
 
 class TagSource(str, Enum):
@@ -122,10 +123,38 @@ class MatchResult(BaseModel):
     link: str                            # /r/{id}: tracked redirect to the brand's page
 
 
+class Guess(BaseModel):
+    """What the detector thinks a garment is, as the viewer can correct it (tap to fix)."""
+    types: list[str] = []                # product types it may be, likeliest first
+    colour: str | None = None            # the colour the viewer was shown; None when we were not sure
+    pattern: str | None = None           # striped, checked ...; None when it looks plain or we were not sure
+
+
+class Choice(BaseModel):
+    """What the viewer says a garment is. None: any type the detector suggested / any colour / any pattern."""
+    type: str | None = None
+    colour: str | None = None
+    pattern: str | None = None
+
+
 class ItemResults(BaseModel):
     item: DetectedItem
     matches: list[MatchResult]
     message: str | None = None           # "no close match yet" when nothing passes the cutoff
+    guess: Guess | None = None
+    chosen: Choice | None = None         # set once the viewer changed the type or colour
+    other_colours: bool = False          # nothing in the chosen colour, so other colours are shown
+    other_patterns: bool = False         # the same for the chosen pattern
+
+
+class RefineRequest(Choice):
+    asked: bool = False                  # an answer to the quick question, not a correction afterwards
+
+
+class Option(BaseModel):
+    """One of the choices in the quick question "Pick the closest one"."""
+    type: str
+    product: Product                     # an example from the catalogue, the closest one of that type
 
 
 class Scan(BaseModel):
@@ -142,6 +171,7 @@ class Scan(BaseModel):
 class ScanCreated(BaseModel):
     scan_id: str
     suggested_episode: Episode | None = None
+    still: str | None = None             # video scans: the frame the boxes are drawn on (a JPEG data URL)
 
 
 class ScanResults(BaseModel):

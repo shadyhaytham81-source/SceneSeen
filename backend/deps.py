@@ -13,8 +13,11 @@ from .services.embedder import ClipEmbedder, Embedder
 from .services.feedback import FeedbackLog
 from .services.shared_feedback import SharedFeedbackLog
 from .services.imaging import normalise
+from .services.options import TypeOpinion
 from .services.recommender import Recommender
 from .services.scan_service import ScanService
+from .services.spotlight import Outliner
+from .services.cutouts import Cutouts
 from .settings import settings
 from .store import Store, store
 
@@ -26,6 +29,11 @@ def get_store() -> Store:
 @lru_cache
 def get_catalogue() -> Catalogue | None:
     return Catalogue(store, settings.match_weights) if settings.use_models else None
+
+
+@lru_cache
+def get_cutouts() -> Cutouts:
+    return Cutouts(settings.cutouts_dir)
 
 
 @lru_cache
@@ -44,15 +52,26 @@ def get_scan_service() -> ScanService:
     catalogue = get_catalogue()
     if catalogue is None:
         return ScanService(store)
+    from sceneseen.commercial.clip_pattern import ClipPattern
     from sceneseen.commercial.type_check import TypeCheck
 
     embedder = ClipEmbedder()
     catalogue.type_check = TypeCheck(embedder.encoder)
+    colours = ModelColour(embedder.encoder)
+    catalogue.colour_reader = colours.reader
+    catalogue.pattern_reader = ClipPattern(embedder.encoder, settings.pattern_reader)
+
+    def clear_photo(product) -> bool:
+        file = catalogue.photo_file(product.id, product.image_url)
+        return bool(file and get_cutouts().get(file))
+
     return ScanService(
         store, detector=Owlv2Detector(settings.max_items), embedder=embedder,
         matcher=CatalogueMatcher(store, catalogue, settings.match_cutoff, settings.matches_per_item),
         preprocess=partial(normalise, long_side=settings.image_long_side), feedback=get_feedback(),
-        colours=ModelColour(embedder.encoder) if catalogue.cfg.colour_reader == "model" else None)
+        colours=colours if catalogue.cfg.colour_reader == "model" else None,
+        opinion=TypeOpinion(catalogue), question_log=settings.question_log, clear_photo=clear_photo, outliner=Outliner(),
+        patterns=catalogue.pattern_reader)
 
 
 def get_embedder() -> Embedder:

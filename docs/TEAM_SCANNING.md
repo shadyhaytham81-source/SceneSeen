@@ -272,7 +272,8 @@ garments scanned. If it does, you're set up.
 
 ### 3.3 Rate every result in the app
 
-For each suggested product, tap one:
+The app may first ask you to pick the closest type; answer it as you normally would. Then tap **Rate these results**
+under the products and, for each one, tap:
 
 | | When |
 |---|---|
@@ -292,7 +293,19 @@ For each crop, pick what it **really** is: the **type** and the **main colour**.
 you can't tell. The page shows everyone's crops, newest first, so you can also label your teammates'. Labelling a crop
 someone else already labelled is useful too: it tells us how often two people agree.
 
-### 3.5 Stop
+### 3.5 Rate results with reasons
+
+Open http://127.0.0.1:8100/label/rate after labelling. It shows each labelled garment next to the products the app
+suggested. Tap everything that is **different**; the page works out Yes, Mid or No by the rules in
+[LABELLING_RULES.md](LABELLING_RULES.md). Nothing different? Tap Yes. If the garment's own label is wrong, use *Fix this
+label* first: it opens on the same page and saves the same answer as the label page. Everyone gets the garments in the same order, so two people who each do the first 30 can be compared.
+
+On a keyboard: 1 to 8 for the differences, Enter to save, X for can't tell, left arrow to go back.
+
+These ratings are kept apart from the quick taps in the app (`feedback_checks`, not `feedback_ratings`). One person runs
+`backend/db/006_rating_reasons.sql` once in the Supabase SQL editor before the first use.
+
+### 3.6 Stop
 
 Ctrl+C in both terminals. Everything is already saved in Supabase; nothing to send.
 

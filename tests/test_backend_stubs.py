@@ -181,6 +181,136 @@ def test_redirect_still_works_when_the_match_is_gone(env):
     assert store.clicks[-1].match_id is None
 
 
+# ---------------------------------------------------------------- tap to fix
+
+SHIRTS = (b"title,category,price,product_url,image_url,colour\n"
+          b"Red dress,dress,1200,https://shop/red,https://img/match.jpg,red\n"
+          b"Black shirt,shirt,500,https://shop/black,https://img/match.jpg,black\n"
+          b"Blue shirt,shirt,500,https://shop/blue,https://img/match.jpg,blue\n")
+
+
+@pytest.fixture
+def fixable(env):
+    client, store, brand, _ = env
+    client.post(f"/brands/{brand.id}/catalogue", headers=ADMIN, data={"format": "template"},
+                files={"file": ("c.csv", SHIRTS, "text/csv")})
+    sid = _scan(client)
+    item = client.get(f"/scans/{sid}/results").json()["items"][0]
+    return client, store, sid, item
+
+
+def _fix(client, sid, item_id, **choice):
+    return client.post(f"/scans/{sid}/items/{item_id}/refine", json={"type": None, "colour": None, **choice})
+
+
+def titles(res):
+    return sorted(m["product"]["title"] for m in res["matches"])
+
+
+def test_results_carry_the_detectors_guess(fixable):
+    _, _, _, item = fixable
+    assert item["guess"]["types"][0] == "dress" and item["chosen"] is None and titles(item) == ["Red dress"]
+
+
+def test_the_guess_starts_with_what_the_detector_said():
+    from backend.services.choices import guess
+    coat = guess(DetectedItem(category="coat", label="Green coat", colour="green", confidence=0.5, box=Box(x=0, y=0, w=1, h=1)))
+    assert coat.types[0] == "coat" and "blazer" in coat.types and len(coat.types) <= 5 and coat.colour == "green"
+    unsure = guess(DetectedItem(category="shirt", label="Shirt", colour="blue", confidence=0.5, box=Box(x=0, y=0, w=1, h=1)))
+    assert unsure.colour is None                                    # the viewer was not shown "blue", so it is not filled in
+
+
+def test_the_viewer_can_change_type_and_colour(fixable):
+    client, _, sid, item = fixable
+    iid = item["item"]["id"]
+    shirts = _fix(client, sid, iid, type="shirt").json()
+    assert titles(shirts) == ["Black shirt", "Blue shirt"] and shirts["chosen"] == {"type": "shirt", "colour": None, "pattern": None}
+    black = _fix(client, sid, iid, type="shirt", colour="black").json()
+    assert titles(black) == ["Black shirt"] and not black["other_colours"]
+    assert titles(client.get(f"/scans/{sid}/results").json()["items"][0]) == ["Black shirt"]      # the app reloads this
+    back = _fix(client, sid, iid).json()
+    assert titles(back) == ["Red dress"] and back["chosen"] is None
+
+
+def test_no_product_in_that_colour_shows_other_colours(fixable):
+    client, _, sid, item = fixable
+    res = _fix(client, sid, item["item"]["id"], type="shirt", colour="green").json()
+    assert titles(res) == ["Black shirt", "Blue shirt"] and res["other_colours"]
+
+
+def test_tap_to_fix_checks_its_input(fixable):
+    client, store, sid, item = fixable
+    iid = item["item"]["id"]
+    assert _fix(client, sid, iid, type="candle").status_code == 422              # not something people wear
+    assert _fix(client, sid, iid, colour="sparkly").status_code == 422
+    assert _fix(client, sid, "nope", type="shirt").status_code == 404
+    store.item_vectors.clear()                                                     # e.g. the server restarted
+    assert _fix(client, sid, iid, type="shirt").status_code == 409
+
+
+def test_someone_elses_scan_cannot_be_fixed(env):
+    client, store, brand, _ = env
+    _import(client, brand)
+    sid = _scan(client, VIEWER)
+    iid = client.get(f"/scans/{sid}/results", headers=VIEWER).json()["items"][0]["item"]["id"]
+    other = {"X-User-Id": "viewer2", "X-User-Role": "viewer"}
+    assert client.post(f"/scans/{sid}/items/{iid}/refine", json={"type": "shirt"}, headers=other).status_code == 403
+
+
+# ---------------------------------------------------------------- video scans
+
+def _video(*shots, frames=30):
+    """An mp4 of a few shots, each a still textured picture tinted (B, G, R)."""
+    import tempfile
+
+    import cv2
+
+    rng = np.random.default_rng(0)
+    texture = rng.integers(0, 120, (240, 320, 1), dtype=np.uint8)
+    path = tempfile.mktemp(suffix=".mp4")
+    out = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), 30, (320, 240))
+    for tint in shots:
+        for _ in range(frames):
+            out.write(np.clip(texture + np.array(tint, np.uint8), 0, 255).astype(np.uint8))
+    out.release()
+    data = open(path, "rb").read()
+    os.unlink(path)
+    return data
+
+
+def test_a_video_scan_stops_at_the_first_cut():
+    from backend.services import clip
+
+    stills = clip.stills(_video((0, 0, 130), (130, 0, 0)))          # red shot, then a cut to blue
+    assert 1 <= len(stills) <= 3
+    assert all(np.asarray(im)[..., 0].mean() > np.asarray(im)[..., 2].mean() for im in stills)    # all red (RGB)
+
+
+def test_a_garment_seen_in_several_frames_is_voted_on():
+    from backend.services.scan_service import combine
+
+    def seen(category, confidence, x=0.1, colour=None):
+        return DetectedItem(category=category, label=category.title(), colour=colour, colour_confidence=0.5,
+                            confidence=confidence, box=Box(x=x, y=0.1, w=0.4, h=0.6))
+    first = seen("shirt", 0.3, colour="blue")
+    looks = [([first], [np.array([1.0, 0, 0])]),
+             ([seen("jacket", 0.5, x=0.12, colour="black")], [np.array([0, 1.0, 0])]),
+             ([seen("jacket", 0.5, x=0.11, colour="black"), seen("hat", 0.9, x=0.7)], [np.array([0, 1.0, 0]), np.ones(3)])]
+    items, vectors = combine(looks)
+    assert [(i.id, i.category, i.colour, i.label) for i in items] == [(first.id, "jacket", "black", "Black jacket")]
+    assert np.allclose(vectors[0], np.array([1, 2, 0]) / np.sqrt(5))     # the hat only in one later frame is left out
+
+
+def test_video_scans_through_the_api(env):
+    client, store, *_ = env
+    r = client.post("/scans", files={"image": ("s.mp4", _video((0, 0, 130)), "video/mp4")}, data={"kind": "video"})
+    assert r.status_code == 201 and r.json()["still"].startswith("data:image/jpeg;base64,")
+    sid = r.json()["scan_id"]
+    assert store.scans[sid].input_kind == "video" and len(store.scan_results[sid]) == 1
+    bad = client.post("/scans", files={"image": ("s.mp4", b"not a video", "video/mp4")}, data={"kind": "video"})
+    assert bad.status_code == 415
+
+
 def test_unreadable_photo_is_rejected(env):
     from functools import partial
 
@@ -257,6 +387,15 @@ def test_ratings_become_labels_and_the_last_tap_counts(rated):
     assert log.labels() == []
 
 
+def test_products_shown_after_tap_to_fix_can_be_rated(rated, env):
+    client, log, pair = rated
+    store = env[1]
+    sid = next(iter(store.scans))
+    res = client.post(f"/scans/{sid}/items/{pair['item_id']}/refine", json={"type": "shirt"}).json()
+    shirt = res["matches"][0]["product"]["id"]
+    assert client.post("/feedback", json={"item_id": pair["item_id"], "product_id": shirt, "verdict": "yes"}).status_code == 204
+
+
 def test_only_real_suggestions_can_be_rated(rated):
     client, log, pair = rated
     assert client.post("/feedback", json={**pair, "product_id": "other", "verdict": "yes"}).status_code == 404
@@ -298,6 +437,17 @@ def test_unsure_clothes_count_when_worn():
 def test_every_prominent_person_gets_a_garment():
     a, b = ("man", 0.6, [0.0, 0.1, 0.4, 1.0]), ("woman", 0.6, [0.6, 0.1, 1.0, 1.0])
     assert sorted(_picked(a, b, ("shirt", 0.5, [0.0, 0.4, 0.4, 1.0]), ("robe", 0.12, [0.6, 0.4, 1.0, 1.0]))) == ["Robe", "Shirt"]
+
+
+def test_people_far_in_the_background_are_left_out():
+    near, far = ("woman", 0.8, [0.0, 0.0, 0.6, 1.0]), ("man", 0.6, [0.8, 0.1, 0.9, 0.3])      # far: 1/30 of her size
+    dress, shirt = ("dress", 0.5, [0.05, 0.3, 0.55, 1.0]), ("shirt", 0.5, [0.8, 0.15, 0.9, 0.3])
+    assert _picked(near, far, dress, shirt) == ["Dress"]
+    assert _picked(far, shirt) == ["Shirt"]                         # alone in the shot, he is the main person
+    beside = ("man", 0.6, [0.6, 0.2, 0.95, 1.0])                   # half her size: still in the scene
+    assert sorted(_picked(near, beside, dress, ("shirt", 0.5, [0.62, 0.3, 0.93, 0.7]))) == ["Dress", "Shirt"]
+    poster = ("t-shirt", 0.5, [0.7, 0.05, 0.75, 0.1])               # nobody wears it and it is tiny
+    assert _picked(near, dress, poster) == ["Dress"]
 
 
 def test_one_garment_is_listed_once():

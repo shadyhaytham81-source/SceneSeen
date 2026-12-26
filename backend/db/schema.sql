@@ -59,7 +59,7 @@ create index on products using hnsw (image_embedding vector_cosine_ops);
 create table scans (
   id text primary key default replace(gen_random_uuid()::text, '-', ''),
   user_id uuid references users on delete set null,   -- scanning needs no account
-  input_kind text not null,                            -- camera | screenshot
+  input_kind text not null,                            -- camera | screenshot | video
   episode_id text references episodes,
   tag_source tag_source not null default 'none',
   flagged boolean not null default false,

@@ -28,7 +28,7 @@ def search(db: Database, vector: np.ndarray, query, k: int, colour_weights: dict
     out: list[dict] = []
     for types in (query.strict_types, query.broad_types):       # broader types only fill up a short list
         if types and len(out) < k:
-            rows = db.call("match_products", query=vector_text(vector), types=list(types), k=POOL)
+            rows = db.call("match_products", query=vector_text(vector), types=list(types), k=max(POOL, k))
             for r in rows:
                 r["score"] += _colour_adjustment(r, query.color, colour_weights, colour_confidence)
             used = {r["product_id"] for r in out}

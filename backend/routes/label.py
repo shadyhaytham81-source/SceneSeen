@@ -198,6 +198,22 @@ def answer(item_id: str, body: Answer, feedback: FeedbackLog = Depends(get_feedb
         raise HTTPException(404, "unknown crop")
 
 
+# How each colour and pattern is drawn, here and on /label/rate.
+SWATCHES = """const SW = {black:'#111',white:'#fff',grey:'#9ca3af',beige:'#d6c7a1',brown:'#7c4a2a',red:'#dc2626',pink:'#f472b6',
+  orange:'#f97316',yellow:'#facc15',green:'#16a34a',blue:'#2563eb',purple:'#7c3aed',
+  multi:'conic-gradient(#dc2626,#facc15,#16a34a,#2563eb,#dc2626)',
+  striped:'repeating-linear-gradient(0deg,#111 0 2px,#fff 2px 4px)',
+  checked:'repeating-linear-gradient(0deg,#dc262688 0 3px,transparent 3px 6px),repeating-linear-gradient(90deg,#dc262688 0 3px,#fff 3px 6px)',
+  polka_dot:'radial-gradient(circle,#111 1.5px,#fff 2px) 0 0/5px 5px',
+  floral:'radial-gradient(circle at 30% 30%,#f472b6 2px,transparent 3px),radial-gradient(circle at 70% 70%,#facc15 2px,#16a34a 3px)',
+  animal_print:'radial-gradient(circle at 30% 40%,#3b2414 2px,transparent 2.5px),radial-gradient(circle at 70% 65%,#3b2414 2px,#d6a85a 2.5px)',
+  camo:'radial-gradient(circle at 30% 30%,#3f4f2a 3px,transparent 3.5px),radial-gradient(circle at 70% 70%,#6b5a3a 3px,#7d8b5a 3.5px)',
+  graphic:'linear-gradient(#fff,#fff) center/6px 4px no-repeat,#111',
+  colour_block:'linear-gradient(90deg,#2563eb 50%,#facc15 50%)',
+  tie_dye:'conic-gradient(#f472b6,#7c3aed,#2563eb,#facc15,#f472b6)',
+  paisley:'radial-gradient(ellipse at 40% 40%,#facc15 2px,#7c2d12 3px)'};
+"""
+
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SceneSeen · label scans</title>
@@ -224,7 +240,7 @@ PAGE = """<!doctype html>
   a { color:inherit; }
 </style></head><body>
 <header><h1>Label scans</h1><span class="muted" id="count"></span><span class="grow"></span>
-  <label class="muted"><input type="checkbox" id="todo" checked> Unlabelled only</label> <a href="/label/scores">Scores</a></header>
+  <label class="muted"><input type="checkbox" id="todo" checked> Unlabelled only</label> <a href="/label/rate">Rate results</a> <a href="/label/scores">Scores</a></header>
 <main>
   <section class="photo"><img id="img" alt="The scanned garment"><p class="said muted" id="said"></p><p class="done" id="state"></p></section>
   <section>
@@ -236,20 +252,7 @@ PAGE = """<!doctype html>
   </section>
 </main>
 <script>
-const SW = {black:'#111',white:'#fff',grey:'#9ca3af',beige:'#d6c7a1',brown:'#7c4a2a',red:'#dc2626',pink:'#f472b6',
-  orange:'#f97316',yellow:'#facc15',green:'#16a34a',blue:'#2563eb',purple:'#7c3aed',
-  multi:'conic-gradient(#dc2626,#facc15,#16a34a,#2563eb,#dc2626)',
-  striped:'repeating-linear-gradient(0deg,#111 0 2px,#fff 2px 4px)',
-  checked:'repeating-linear-gradient(0deg,#dc262688 0 3px,transparent 3px 6px),repeating-linear-gradient(90deg,#dc262688 0 3px,#fff 3px 6px)',
-  polka_dot:'radial-gradient(circle,#111 1.5px,#fff 2px) 0 0/5px 5px',
-  floral:'radial-gradient(circle at 30% 30%,#f472b6 2px,transparent 3px),radial-gradient(circle at 70% 70%,#facc15 2px,#16a34a 3px)',
-  animal_print:'radial-gradient(circle at 30% 40%,#3b2414 2px,transparent 2.5px),radial-gradient(circle at 70% 65%,#3b2414 2px,#d6a85a 2.5px)',
-  camo:'radial-gradient(circle at 30% 30%,#3f4f2a 3px,transparent 3.5px),radial-gradient(circle at 70% 70%,#6b5a3a 3px,#7d8b5a 3.5px)',
-  graphic:'linear-gradient(#fff,#fff) center/6px 4px no-repeat,#111',
-  colour_block:'linear-gradient(90deg,#2563eb 50%,#facc15 50%)',
-  tie_dye:'conic-gradient(#f472b6,#7c3aed,#2563eb,#facc15,#f472b6)',
-  paisley:'radial-gradient(ellipse at 40% 40%,#facc15 2px,#7c2d12 3px)'};
-let items = [], i = 0, pick = {type:null, colour:null}, names = {};
+{{swatches}}let items = [], i = 0, pick = {type:null, colour:null}, names = {};
 const typeName = t => names[t] || t;
 const $ = id => document.getElementById(id);
 async function load() {
@@ -304,4 +307,4 @@ $('right').onclick = () => {
 };
 $('todo').onchange = show;
 load();
-</script></body></html>"""
+</script></body></html>""".replace("{{swatches}}", SWATCHES)

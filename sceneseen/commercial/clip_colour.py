@@ -37,10 +37,14 @@ class ClipColour:
         vectors = np.atleast_2d(vectors)
         if not len(vectors):
             return []
+        p = self.chances(vectors)
+        best = p.argmax(1)
+        return [(self.families[b], float(p[i, b])) for i, b in enumerate(best)]
+
+    def chances(self, vectors: np.ndarray) -> np.ndarray:
+        """[image, colour family] chances, each row adding up to 1."""
         text, family = self._prompts()
         sims = vectors @ text.T
         score = np.stack([sims[:, family == j].max(1) for j in range(len(self.families))], axis=1) * SHARPNESS
         p = np.exp(score - score.max(1, keepdims=True))
-        p /= p.sum(1, keepdims=True)
-        best = p.argmax(1)
-        return [(self.families[b], float(p[i, b])) for i, b in enumerate(best)]
+        return p / p.sum(1, keepdims=True)

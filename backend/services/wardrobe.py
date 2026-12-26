@@ -57,6 +57,8 @@ PROMPTS: list[str] = [*WARDROBE, *PEOPLE, *DECOYS]
 SURE = 0.40                       # from here a garment counts even if nobody seems to wear it (a coat on a hanger)
 PROMINENT = 0.03                  # share of the photo a person must fill to be given a weak guess
 SMALLEST = {"top": 0.004, "bottom": 0.004}        # share of the photo; smaller ones are people far in the background
+BACKGROUND = 0.2                  # someone under a fifth the size of the biggest person is in the background
+STRAY = 0.05                      # nobody wears it and it is this small next to the biggest garment: a poster, a picture
 
 
 def _area(b: list[float]) -> float:
@@ -91,8 +93,27 @@ def pick(found: list[Boxed], most: int) -> list[tuple[Wear, float, list[float]]]
             continue
         kept.append((wear, score, box))
     kept += _undressed(found, kept)
+    kept = _foreground(found, kept)
     kept = [(_specific(w, b, found), s, b) for w, s, b in kept]
     return sorted(kept, key=lambda k: -k[1] * _area(k[2]) ** 0.25)[:most]
+
+
+def _foreground(found: list[Boxed], kept: list[tuple[Wear, float, list[float]]]) -> list[tuple[Wear, float, list[float]]]:
+    """Leave out people far behind the main one (someone in the next room, a reflection), and small clothes nobody wears.
+
+    Size is compared with the biggest person in the shot, not the whole photo: in a close-up, a person at the back
+    is still big enough to pass SMALLEST."""
+    people = [b for p, s, b in found if p in PEOPLE and s >= 0.15]
+    main = max((_area(p) for p in people), default=0.0)
+    biggest = max((_area(b) for _, _, b in kept), default=0.0)
+
+    def near(box: list[float]) -> bool:
+        wearers = [p for p in people if _shared(box, p) >= 0.6 * _area(box)]
+        if wearers:
+            return _area(min(wearers, key=_area)) >= BACKGROUND * main
+        return _area(box) >= STRAY * biggest
+
+    return [k for k in kept if near(k[2])]
 
 
 def _undressed(found: list[Boxed], kept: list[tuple[Wear, float, list[float]]]) -> list[tuple[Wear, float, list[float]]]:

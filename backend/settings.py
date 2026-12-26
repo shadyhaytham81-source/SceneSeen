@@ -37,7 +37,10 @@ class Settings:
     cors_origins: list[str] = field(default_factory=list)
     feedback_dir: Path = ROOT / "data" / "feedback"                  # without Supabase; with it, crops are cached here:
     feedback_cache: Path = ROOT / "data" / "feedback_cache"
+    cutouts_dir: Path = ROOT / "data" / "cutouts"                    # product photos without background
+    question_log: Path = ROOT / "data" / "question_taps.jsonl"       # answers to "Pick the closest one", on this computer
     contributor: str = ""
+    pattern_reader: Path = ROOT / "models" / "pattern_reader.json"    # written by backend/train_patterns.py
     match_weights: Path = ROOT / "models" / "match_weights.json"      # written by backend/train_matcher.py
 
     supabase_url: str = ""

@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import deps
-from .routes import brands, build, feedback, label, links, products, recommendations, scans, verified_items
+from .routes import brands, build, feedback, label, links, products, rate, recommendations, scans, verified_items
 from .database import Database
 from .settings import settings
 from .store import store
@@ -32,10 +32,25 @@ def _warm_up() -> None:
         svc.embedder.load()
         if svc.colours:
             svc.colours.load()
+        if svc.patterns:
+            svc.patterns._prompts()
+        if svc.opinion:
+            svc.opinion.load()
+        deps.get_cutouts().tool()                         # builds the small cut-out program the first time
         state["models"] = "ready"
+        _load_outlines(svc)
     except Exception:
         state["models"] = "failed"
         log.exception("models could not be loaded; scans will fail")
+
+
+def _load_outlines(svc) -> None:
+    """Last, and scans work without it: the app then shows the plain photo."""
+    try:
+        if svc.spotlight:
+            svc.spotlight.load()
+    except Exception as e:
+        log.warning("the outline model could not be loaded, scans are shown without it: %s", e)
 
 
 def _connect_database() -> None:
@@ -67,7 +82,7 @@ app = FastAPI(title="SceneSeen app API", version="0.3.0", lifespan=lifespan,
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_origin_regex=DEV_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 
-for r in (scans.router, feedback.router, label.router, build.router, links.router, products.router, recommendations.router, brands.router, verified_items.router):
+for r in (scans.router, feedback.router, label.router, rate.router, build.router, links.router, products.router, recommendations.router, brands.router, verified_items.router):
     app.include_router(r)
 
 

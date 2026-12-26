@@ -5,6 +5,7 @@ Change stored data through the methods below: they are what keeps the database u
 from __future__ import annotations
 
 import json
+from collections import OrderedDict
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -15,6 +16,7 @@ from .schemas import (Brand, Click, DetectedItem, Episode, ItemResults, MatchRes
 
 
 NO_MATCH = "no close match yet"
+KEEP_VECTORS = 5000               # garment embeddings kept for tap to fix (about 3 KB each); older scans must be redone
 
 
 def _row(model, **more) -> dict:
@@ -31,6 +33,7 @@ class Store:
     scans: dict[str, Scan] = field(default_factory=dict)
     scan_vectors: dict[str, np.ndarray] = field(default_factory=dict)     # frame embeddings (scene recognition)
     scan_results: dict[str, list[ItemResults]] = field(default_factory=dict)
+    item_vectors: OrderedDict[str, np.ndarray] = field(default_factory=OrderedDict)  # garment id -> embedding (memory only)
     matches: dict[str, MatchResult] = field(default_factory=dict)
     verified: dict[str, VerifiedItem] = field(default_factory=dict)
     clicks: list[Click] = field(default_factory=list)
@@ -62,6 +65,24 @@ class Store:
         self._save("scans", [_row(scan, frame_embedding=vector_text(frame_vector))])
         self._save("detected_items", [_row(r.item, scan_id=scan.id, position=n) for n, r in enumerate(results)])
         self._save_matches(results)
+
+    def remember_vectors(self, vectors: dict[str, np.ndarray]) -> None:
+        """Garment embeddings, so a viewer can correct a garment's type or colour without scanning again."""
+        self.item_vectors.update(vectors)
+        while len(self.item_vectors) > KEEP_VECTORS:
+            self.item_vectors.popitem(last=False)
+
+    def replace_item_results(self, scan_id: str, results: ItemResults) -> None:
+        """A garment's products after the viewer changed its type or colour."""
+        old = self.scan_results.get(scan_id, [])
+        for n, r in enumerate(old):
+            if r.item.id == results.item.id:
+                old[n] = results
+        self.matches.update({m.id: m for m in results.matches})
+        self.views += [(m.product.id, scan_id) for m in results.matches]
+        if self.db:
+            self.db.remove("match_results", detected_item_id=f"eq.{results.item.id}")
+        self._save_matches([results])
 
     def _save_matches(self, results: list[ItemResults]) -> None:
         self._save("match_results", [

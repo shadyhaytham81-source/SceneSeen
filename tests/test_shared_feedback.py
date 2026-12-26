@@ -1,5 +1,5 @@
 """Shared scan crops, ratings and labels (backend/services/shared_feedback.py), against a stand-in for Supabase that
-follows backend/db/004_shared_feedback.sql. Never touches the real project."""
+follows backend/db/004_shared_feedback.sql and 006_rating_reasons.sql. Never touches the real project."""
 import io
 import json
 import os
@@ -18,9 +18,10 @@ from backend.database import Database
 from backend.schemas import Box, DetectedItem, ItemResults, MatchLabel, MatchResult, Product, Verdict
 from backend.services.shared_feedback import SharedFeedbackLog
 
-SQL = (Path(__file__).parent.parent / "backend/db/004_shared_feedback.sql").read_text()
+DB = Path(__file__).parent.parent / "backend/db"
+SQL = (DB / "004_shared_feedback.sql").read_text() + (DB / "006_rating_reasons.sql").read_text()
 KEYS = {"feedback_items": ("id",), "feedback_ratings": ("item_id", "product_id", "contributor"),
-        "feedback_truth": ("item_id", "contributor")}
+        "feedback_truth": ("item_id", "contributor"), "feedback_checks": ("item_id", "product_id", "contributor")}
 
 
 class FakeSupabase:
@@ -39,6 +40,8 @@ class FakeSupabase:
         if path == "/rest/v1/rpc/feedback_storage_bytes":
             return httpx.Response(200, json=sum(len(b) for b in self.files.values()))
         table = path.removeprefix("/rest/v1/")
+        if table not in self.tables:
+            return httpx.Response(404, json={"code": "PGRST205"})
         rows = self.tables[table]
         if req.method == "POST":
             assert q["on_conflict"] == ",".join(KEYS[table])
@@ -54,10 +57,10 @@ class FakeSupabase:
         if req.method == "DELETE":
             for r in found:
                 rows.pop(tuple(r[k] for k in KEYS[table]))
-                for t in ("feedback_ratings", "feedback_truth"):      # on delete cascade
+                for t in ("feedback_ratings", "feedback_truth", "feedback_checks"):      # on delete cascade
                     self.tables[t] = {k: v for k, v in self.tables[t].items() if v["item_id"] != r["id"]}
             return httpx.Response(204)
-        field, _, desc = q.get("order", "id").partition(".")
+        field, _, desc = q.get("order", "id").split(",")[0].partition(".")
         found.sort(key=lambda r: str(r.get(field)), reverse=desc == "desc")
         return httpx.Response(200, json=found[int(q.get("offset", 0)):][:int(q.get("limit", 1000))])
 
@@ -171,3 +174,137 @@ def test_a_piece_of_another_garment_is_kept_out_of_the_scores(team):
         assert log.truth()[iid]["type"] is None
     finally:
         app.dependency_overrides.clear()
+
+
+# ---------------------------------------------------------------- ratings with reasons (/label/rate)
+
+def test_the_rating_follows_from_what_is_different():
+    from backend.services.rating_rules import CLOSE_TYPES, close_to, verdict
+    from sceneseen.commercial.product_taxonomy import load_taxonomy
+
+    for reasons, want in [("", "yes"), ("sleeves", "yes"), ("sleeves fit", "mid"), ("pattern", "mid"), ("colour", "mid"),
+                          ("colour sleeves", "mid"), ("close_type", "mid"), ("close_type colour", "no"), ("colour pattern", "no"),
+                          ("wrong_type", "no")]:
+        assert verdict(set(reasons.split())).value == want, reasons
+    for bad in ({"close_type", "wrong_type"}, {"brand"}):
+        with pytest.raises(ValueError):
+            verdict(bad)
+    assert {t for pair in CLOSE_TYPES for t in pair} <= set(load_taxonomy().types)
+    assert close_to("overshirt") == ["shirt", "jacket"] and close_to("dress") == []
+
+
+@pytest.fixture
+def rating(team):
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from backend import deps
+    from backend.main import app
+
+    fake, make = team
+    logs = {n: make(n, n) for n in ("Mona", "Omar")}
+    iid, who = scan(logs["Mona"]), {"now": "Mona"}
+    product = SimpleNamespace(image_url="https://shop/1.jpg")
+    app.dependency_overrides[deps.get_feedback] = lambda: logs[who["now"]]
+    app.dependency_overrides[deps.get_catalogue] = lambda: SimpleNamespace(images={"p1": ["https://shop/1.jpg", "https://shop/2.jpg"]})
+    app.dependency_overrides[deps.get_store] = lambda: SimpleNamespace(products={"p1": product})
+    yield TestClient(app), fake, logs, iid, who
+    app.dependency_overrides.clear()
+
+
+def test_results_are_rated_with_reasons_beside_the_old_ratings(rating):
+    http, fake, logs, iid, who = rating
+    assert http.get("/label/rate/items").json()["garments"] == []                  # only labelled garments
+    logs["Mona"].set_truth(iid, "shirt", "striped"); logs["Mona"].rate(iid, "p1", Verdict.no); logs["Mona"].flush()
+    [g] = http.get("/label/rate/items").json()["garments"]
+    assert (g["type"], g["colour"], g["close"]) == ("Shirt / blouse", "Stripes", ["Overshirt"])
+    assert g["chosen"] == {"type": "shirt", "colour": "striped"}
+    assert g["products"] == [{"id": "p1", "photos": ["https://shop/1.jpg", "https://shop/2.jpg"], "tapped": True, "answer": None, "ai": None}]
+
+    pair = {"item_id": iid, "product_id": "p1"}
+    assert http.post("/label/rate", json={**pair, "reasons": ["fit", "colour"]}).json() == {"reasons": ["colour", "fit"], "verdict": "mid"}
+    who["now"] = "Omar"
+    page = http.get("/label/rate/items").json()
+    assert page["garments"][0]["products"][0]["answer"] is None                    # one person's answer does not sway the next
+    http.post("/label/rate", json=pair)
+    http.post("/label/rate", json={**pair, "reasons": ["colour"]})                 # changed: replaces the first
+    page = http.get("/label/rate/items").json()
+    assert page["garments"][0]["products"][0]["answer"]["verdict"] == "mid" and page["agreement"] == {"pairs": 1, "same": 1}
+    http.post("/label/rate", json={**pair, "cannot_tell": True, "reasons": ["colour"]})
+    assert http.get("/label/rate/items").json()["agreement"]["pairs"] == 0
+    assert len(fake.tables["feedback_checks"]) == 2
+    assert [r["verdict"] for r in fake.tables["feedback_ratings"].values()] == ["no"]      # the old rating is untouched
+
+    assert http.post("/label/rate", json={**pair, "reasons": ["brand"]}).status_code == 400
+    assert http.post("/label/rate", json={**pair, "product_id": "other"}).status_code == 404
+
+
+def test_the_photo_the_app_shows_comes_first(rating):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from backend import deps
+    from backend.main import app
+    from backend.services.catalogue import Catalogue
+
+    http, fake, logs, iid, who = rating
+    c = Catalogue.__new__(Catalogue)                                               # two photos: a red one, then a blue one
+    c.index = SimpleNamespace(indices={"b": SimpleNamespace(embeddings=np.eye(2))})
+    c.colour_reader = None
+    c.rows, c.images = {"p1": [("b", 0), ("b", 1)]}, {"p1": ["red.jpg", "blue.jpg"]}
+    app.dependency_overrides[deps.get_catalogue] = lambda: c
+    app.dependency_overrides[deps.get_scan_service] = lambda: SimpleNamespace(embedder=SimpleNamespace(embed=lambda image: np.array([0.1, 0.9])))
+    assert http.get(f"/label/rate/photos/{iid}").json()["p1"] == ["blue.jpg", "red.jpg"]
+    assert http.get(f"/label/rate/photos/{'0' * 32}").json() == {}
+
+
+def test_claudes_ratings_are_shown_apart_and_count_for_no_agreement(rating, team):
+    http, fake, logs, iid, who = rating
+    logs["Mona"].set_truth(iid, "shirt", "red"); logs["Mona"].flush()
+    http.post("/label/rate", json={"item_id": iid, "product_id": "p1"})
+    team[1]("Claude", "Claude").check(iid, "p1", ["colour"], Verdict.mid)
+    page = http.get("/label/rate/items").json()
+    [p] = page["garments"][0]["products"]
+    assert p["answer"]["verdict"] == "yes" and p["ai"] == {"reasons": ["colour"], "verdict": "mid"}
+    assert page["agreement"]["pairs"] == 0
+    who["now"] = "Omar"
+    assert http.get("/label/rate/items").json()["garments"][0]["products"][0]["answer"] is None      # not taken for a person's
+
+
+def test_a_label_is_fixed_on_the_rating_page(rating):
+    http, fake, logs, iid, who = rating
+    logs["Mona"].set_truth(iid, "dress", "red")
+    fix = lambda body: http.post(f"/label/rate/label/{iid}", json=body)
+    assert fix({"type": "overshirt", "colour": "blue"}).json()["label"] == {
+        "type": "Overshirt", "colour": "blue", "chosen": {"type": "overshirt", "colour": "blue"}, "close": ["Shirt / blouse", "Jacket"]}
+    assert logs["Mona"].truth()[iid]["type"] == "overshirt"
+    assert fix({"type": "shirt"}).status_code == 400
+    assert fix({"skip": True, "type": "part_of_other"}).json() == {"label": None}
+    assert http.get("/label/rate/items").json()["garments"] == []                  # left out from now on
+    assert http.post(f"/label/rate/label/{'0' * 32}", json={"skip": True}).status_code == 404
+
+    def refuse(*a, **k):
+        raise ValueError("no")
+    logs["Mona"].db.write = refuse                                                 # a label that is not saved is reported
+    assert fix({"type": "dress", "colour": "red"}).status_code == 502
+
+
+def test_without_its_table_the_page_says_what_to_run(rating):
+    http, fake, logs, iid, who = rating
+    del fake.tables["feedback_checks"]
+    r = http.get("/label/rate/items")
+    assert r.status_code == 503 and "006_rating_reasons.sql" in r.json()["detail"]
+    assert http.post("/label/rate", json={"item_id": iid, "product_id": "p1"}).status_code == 502
+
+
+def test_ratings_with_reasons_on_one_computer(tmp_path):
+    from backend.services.feedback import FeedbackLog
+
+    log = FeedbackLog(tmp_path)
+    log.flush = lambda: None
+    iid = scan(log)
+    assert log.check(iid, "p1", ["colour"], Verdict.mid) and log.check(iid, "p1", [], None)
+    assert [(c["reasons"], c["verdict"]) for c in log.checks()] == [([], None)]
+    assert not log.check(iid, "other", [], Verdict.yes) and not log.check("../../x", "p1", [], Verdict.yes)

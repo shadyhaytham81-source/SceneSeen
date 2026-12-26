@@ -47,6 +47,10 @@ class FakeSupabase:
             rows.sort(key=lambda r: [r[c] for c in q["order"].split(",")])
             blank = dict.fromkeys(self.columns[table])
             return httpx.Response(200, json=[{**blank, **r} for r in rows[int(q["offset"]):][:int(q["limit"])]])
+        if req.method == "DELETE":
+            (column, value), = q.items()
+            self.tables[table] = {k: r for k, r in self.tables[table].items() if f"eq.{r.get(column)}" != value}
+            return httpx.Response(204)
         for row in json.loads(req.content):
             assert set(row) <= self.columns[table], (table, set(row) - self.columns[table])
             for column, target in self.links[table].items():
@@ -96,6 +100,21 @@ def test_everything_survives_a_restart(fake, caplog):
     assert again.views == store.views == [("b-1", scan.id)]
     assert again.clicks == store.clicks and again.saved == store.saved
     assert again.approved_products("e") == {"b-1"}
+
+
+def test_tap_to_fix_replaces_a_garments_saved_matches(fake):
+    store = _started(fake)
+    store.products["b-2"] = Product(id="b-2", brand_id="b", title="Jacket", category="jacket", product_url="https://y")
+    store.add_products([store.products["b-2"]])
+    item = DetectedItem(category="coat", confidence=0.6, box=Box(x=0, y=0, w=1, h=1))
+    first = MatchResult(rank=1, similarity=0.7, label=MatchLabel.similar, product=store.products["b-1"], link="/r/a")
+    scan = Scan(input_kind="camera")
+    store.add_scan(scan, np.eye(512, dtype=np.float32)[0], [ItemResults(item=item, matches=[first])])
+    fixed = MatchResult(rank=1, similarity=0.6, label=MatchLabel.similar, product=store.products["b-2"], link="/r/b")
+    store.replace_item_results(scan.id, ItemResults(item=item, matches=[fixed]))   # queued straight after the first save
+    store.db.flush()
+    assert [r["product_id"] for r in fake.tables["match_results"].values()] == ["b-2"]
+    assert [m.product.id for m in _started(fake).scan_results[scan.id][0].matches] == ["b-2"]
 
 
 def test_teammates_without_the_catalogue_see_its_products(fake):

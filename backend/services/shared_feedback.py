@@ -1,8 +1,8 @@
 """Scan crops, Yes / Mid / No and /label answers in Supabase, so the whole team's scans end up in one place.
 
 Same methods as FeedbackLog (feedback.py), used instead of it when SUPABASE_URL is set. Run backend/db/004_shared_feedback.sql
-once first.
-    feedback_items, feedback_ratings, feedback_truth     tables (who added each row: SCENESEEN_NAME in .env)
+once first, and 006_rating_reasons.sql for the /label/rate page.
+    feedback_items, feedback_ratings, feedback_truth, feedback_checks     tables (who added each row: SCENESEEN_NAME in .env)
     scan-crops                                           private storage bucket: <item id>.jpg
     data/feedback_cache/                                 crops this computer has scanned or looked at (not in Git)
 
@@ -101,6 +101,25 @@ class SharedFeedbackLog:
                 self.db.write("feedback_items", [row])
             self._later(save, f"scan crop {iid}")
 
+    def also_shown(self, item_id: str, matches) -> None:
+        """After tap to fix: these products were shown for the garment too, so they can be rated."""
+        have = self._suggested(item_id)
+        if have is None:
+            return
+        new = [{"product_id": m.product.id, "rank": m.rank, "similarity": m.similarity}
+               for m in matches if m.product.id not in have]
+        if not new:
+            return
+        have.update(p["product_id"] for p in new)
+
+        def save():
+            rows = self.db.read("feedback_items", id=f"eq.{item_id}")
+            if rows:
+                row = rows[0]
+                shown = row["shown"] + [p for p in new if p["product_id"] not in {s["product_id"] for s in row["shown"]}]
+                self.db.write("feedback_items", [{k: row[k] for k in ("id", "scan_id", "item", "contributor")} | {"shown": shown}])
+        self._later(save, f"products shown for {item_id}")
+
     def _suggested(self, item_id: str) -> set[str] | None:
         """The products suggested for this garment, or None if nobody on the team scanned it."""
         if item_id in self._shown:
@@ -133,6 +152,26 @@ class SharedFeedbackLog:
             if crop:
                 out.append(Label(r["item_id"], scans[r["item_id"]], r["product_id"], Verdict(r["verdict"]), crop))
         return out
+
+    # ---- the /label/rate page
+    def check(self, item_id: str, product_id: str, reasons: list[str], verdict: Verdict | None) -> bool:
+        """Saved before it returns, so the page can say so if it was not. verdict None: cannot tell."""
+        shown = self._suggested(item_id)
+        if shown is None or product_id not in shown:
+            return False
+        self.db.write("feedback_checks", [{
+            "item_id": item_id, "product_id": product_id, "contributor": self.contributor, "reasons": reasons,
+            "verdict": verdict and verdict.value, "at": now().isoformat()}], key="item_id,product_id,contributor")
+        return True
+
+    def checks(self) -> list[dict]:
+        """Everyone's answers, one per person and result."""
+        return self.db.read("feedback_checks", order="at,item_id,product_id")
+
+    def tapped(self) -> set[tuple[str, str]]:
+        """(item, product) pairs somebody rated in the app."""
+        return {(r["item_id"], r["product_id"])
+                for r in self.db.read("feedback_ratings", order="at", verdict="not.is.null")}
 
     # ---- the /label page
     def crops(self) -> list[dict]:
