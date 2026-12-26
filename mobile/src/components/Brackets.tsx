@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { stage } from '@/theme';
+import { bright } from '@/theme';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -36,9 +36,9 @@ export function Brackets({ target, duration = 320 }: { target: Rect; duration?: 
 
 const styles = StyleSheet.create({
   box: { position: 'absolute', pointerEvents: 'none' },
-  corner: { position: 'absolute', width: 18, height: 18, borderColor: stage.bracket },
-  tl: { left: 0, top: 0, borderLeftWidth: 3, borderTopWidth: 3, borderTopLeftRadius: 5 },
-  tr: { right: 0, top: 0, borderRightWidth: 3, borderTopWidth: 3, borderTopRightRadius: 5 },
-  bl: { left: 0, bottom: 0, borderLeftWidth: 3, borderBottomWidth: 3, borderBottomLeftRadius: 5 },
-  br: { right: 0, bottom: 0, borderRightWidth: 3, borderBottomWidth: 3, borderBottomRightRadius: 5 },
+  corner: { position: 'absolute', width: 24, height: 24, borderColor: bright.white },
+  tl: { left: 0, top: 0, borderLeftWidth: 4, borderTopWidth: 4, borderTopLeftRadius: 9 },
+  tr: { right: 0, top: 0, borderRightWidth: 4, borderTopWidth: 4, borderTopRightRadius: 9 },
+  bl: { left: 0, bottom: 0, borderLeftWidth: 4, borderBottomWidth: 4, borderBottomLeftRadius: 9 },
+  br: { right: 0, bottom: 0, borderRightWidth: 4, borderBottomWidth: 4, borderBottomRightRadius: 9 },
 });

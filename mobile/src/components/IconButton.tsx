@@ -1,30 +1,31 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { usePalette } from '@/theme';
+import { bright, usePalette } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
+import { Press } from './Press';
 
-type Props = { icon: IconName; label: string; onPress: () => void; selected?: boolean; plate?: boolean };
+type Props = {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  selected?: boolean;
+  /** On a bright tile or a coloured page: a white disc behind it. */
+  plate?: boolean;
+};
 
-/** `plate` adds a background, for buttons that sit on a photo. */
 export function IconButton({ icon, label, onPress, selected, plate }: Props) {
   const c = usePalette();
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Press
       accessibilityLabel={label}
+      accessibilityState={{ selected: Boolean(selected) }}
       onPress={onPress}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? 0.6 : 1,
-      })}>
-      <View style={plate && { padding: 8, borderRadius: 17, backgroundColor: c.background }}>
-        <Icon name={icon} size={plate ? 18 : 24} color={selected ? c.accent : c.text} filled={selected} />
+      to={0.86}
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={plate && { padding: 8, borderRadius: 18, backgroundColor: bright.white }}>
+        <Icon name={icon} size={plate ? 19 : 25} color={plate ? bright.ink : c.text} filled={selected} />
       </View>
-    </Pressable>
+    </Press>
   );
 }

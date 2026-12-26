@@ -1,6 +1,6 @@
 /// <reference types="expo/types" />
 
-declare module '*.jpg' {
+declare module '*.webp' {
   const source: number;
   export default source;
 }

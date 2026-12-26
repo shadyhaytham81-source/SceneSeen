@@ -1,8 +1,8 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Message } from '@/components/Message';
-import { ProductCard, ProductGrid } from '@/components/ProductCard';
+import { ProductTiles } from '@/components/ProductTiles';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { copy } from '@/copy';
@@ -14,21 +14,22 @@ export default function Saved() {
   const saved = useSaved();
   const { start, notice } = useStartScan();
   return (
-    <Screen title={copy.saved.title}>
+    <Screen>
       {saved.length === 0 ? (
-        <Message title={copy.saved.emptyTitle} body={copy.saved.emptyBody}>
-          <Button icon="camera" label={copy.saved.scan} onPress={() => start('camera')} />
+        <Message person title={copy.saved.emptyTitle} body={copy.saved.emptyBody}>
+          <Button icon="camera" label={copy.home.camera} onPress={() => start('camera')} />
           {notice && <Txt accessibilityRole="alert">{notice}</Txt>}
         </Message>
       ) : (
-        <View style={{ paddingTop: space.m }}>
-          <ProductGrid>
-            {saved.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </ProductGrid>
+        <View style={styles.list}>
+          <Txt kind="title" accessibilityRole="header" style={styles.title}>
+            {copy.saved.title}
+          </Txt>
+          <ProductTiles items={saved.map((product) => ({ product }))} />
         </View>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ list: { gap: space.l }, title: { paddingHorizontal: space.l } });

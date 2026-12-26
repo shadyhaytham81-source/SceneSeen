@@ -41,7 +41,7 @@
         {
           "cameraPermission": "SceneSeen uses the camera to photograph what you are watching.",
           "photosPermission": "SceneSeen uses the screenshot you choose to find the clothes in it.",
-          "microphonePermission": false
+          "microphonePermission": "iPhone asks for this to record a video. SceneSeen never uses the sound."
         }
       ]
     ],

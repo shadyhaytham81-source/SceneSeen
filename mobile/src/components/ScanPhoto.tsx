@@ -1,26 +1,20 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, withTiming, ZoomIn } from 'react-native-reanimated';
 
+import { spotlightUrl } from '@/api/client';
 import type { DetectedItem } from '@/api/types';
 import { spread } from '@/lib/spread';
-import { maxWidth, stage } from '@/theme';
+import { bright, maxWidth, radius, space, usePalette } from '@/theme';
 
 import { Brackets, type Rect } from './Brackets';
-import { ItemTag } from './ItemTag';
-import { Subtitle } from './Subtitle';
+import { Txt } from './Txt';
 
-type Props = {
-  photo: { uri: string; width: number; height: number };
-  working: boolean;
-  subtitle?: string;
-  items: DetectedItem[];
-  selected: number;
-  onSelect: (index: number) => void;
-};
+export type Photo = { uri: string; width: number; height: number };
 
-const MIN_FRAME = 56;
-const TAG = 40; // tap area of a number
+const TAP = 44;
+const MIN_FRAME = 64;
 
 // Where the brackets wander while the scan runs (fractions of the photo).
 const SEARCH: Rect[] = [
@@ -36,56 +30,82 @@ function roomy({ x, y, w, h }: Rect): Rect {
   return { x: x - dx, y: y - dy, w: w + 2 * dx, h: h + 2 * dy };
 }
 
-export function ScanPhoto({ photo, working, subtitle, items, selected, onSelect }: Props) {
+type Props = { photo: Photo; working: boolean; items: DetectedItem[]; onSelect: (index: number) => void };
+
+/** The scan as it was taken. While it is being looked at, a frame searches it; then every garment gets a number to tap. */
+export function ScanPhoto({ photo, working, items, onSelect }: Props) {
+  const c = usePalette();
   const window = useWindowDimensions();
   const ratio = photo.width / photo.height;
-  const fullWidth = Math.min(window.width, maxWidth);
-  const height = Math.min(fullWidth / ratio, window.height * 0.5);
+  const height = Math.min((Math.min(window.width, maxWidth) - 2 * space.l) / ratio, window.height * (working ? 0.6 : 0.42));
   const width = height * ratio;
 
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (!working) return;
-    const timer = setInterval(() => setStep((s) => (s + 1) % SEARCH.length), 1000);
+    const timer = setInterval(() => setStep((s) => (s + 1) % SEARCH.length), 900);
     return () => clearInterval(timer);
   }, [working]);
 
-  const current = items[selected];
-  const box = working ? SEARCH[step] : current?.box;
-  const target = box && roomy({ x: box.x * width, y: box.y * height, w: box.w * width, h: box.h * height });
-
-  // Each number sits on its item; items close together get theirs nudged apart so both can be tapped.
-  const tags = spread(
+  const box = SEARCH[step];
+  const dots = spread(
     items.map(({ box: b }) => ({ x: (b.x + b.w / 2) * width, y: (b.y + b.h / 2) * height })),
-    TAG,
+    TAP,
     width,
     height,
   );
 
   return (
-    <View style={styles.stage}>
-      <View style={{ width, height }}>
-        <Image source={photo.uri} style={StyleSheet.absoluteFill} contentFit="cover" />
-        {target && <Brackets target={target} duration={working ? 900 : 320} />}
-        {items.length > 1 &&
-          items.map((item, i) => (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${i + 1}: ${item.label ?? item.category}`}
-              accessibilityState={{ selected: i === selected }}
-              onPress={() => onSelect(i)}
-              style={[styles.hit, { left: tags[i].x - TAG / 2, top: tags[i].y - TAG / 2 }]}>
-              <ItemTag number={i + 1} on={i === selected} />
+    <View style={[styles.photo, { width, height, backgroundColor: c.surface }]}>
+      {photo.uri !== '' && <Image source={photo.uri} style={StyleSheet.absoluteFill} contentFit="cover" />}
+      {working ? (
+        <Brackets target={roomy({ x: box.x * width, y: box.y * height, w: box.w * width, h: box.h * height })} duration={760} />
+      ) : (
+        items.map((item, i) => (
+          <Animated.View key={item.id} entering={ZoomIn.delay(120 + 70 * i).springify()} style={[styles.hit, { left: dots[i].x - TAP / 2, top: dots[i].y - TAP / 2 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={item.label ?? item.category} onPress={() => onSelect(i)} style={styles.fill}>
+              <View style={styles.dot}>
+                <Txt kind="smallStrong" style={styles.number}>
+                  {i + 1}
+                </Txt>
+              </View>
             </Pressable>
-          ))}
-      </View>
-      {subtitle && <Subtitle>{subtitle}</Subtitle>}
+          </Animated.View>
+        ))
+      )}
+    </View>
+  );
+}
+
+type SpotlightProps = { photo: Photo; scanId?: string; item: DetectedItem; maxWidth: number; maxHeight: number };
+
+/** The whole scan with one garment standing out: the colour drains from everything else. Without an outline: a dot on it. */
+export function ScanSpotlight({ photo, scanId, item, maxWidth: w, maxHeight: h }: SpotlightProps) {
+  const still = useReducedMotion();
+  const [found, setFound] = useState<boolean | null>(scanId ? null : false);
+  const scale = Math.min(w / photo.width, h / photo.height);
+  const width = photo.width * scale;
+  const height = photo.height * scale;
+  const { box } = item;
+  const fade = useAnimatedStyle(() => ({ opacity: still ? Number(found === true) : withTiming(found ? 1 : 0, { duration: 700 }) }), [found, still]);
+  return (
+    <View style={{ width, height, borderRadius: radius.m, overflow: 'hidden' }}>
+      <Image source={photo.uri} style={StyleSheet.absoluteFill} contentFit="fill" accessible={false} />
+      {scanId && found !== false && (
+        <Animated.View style={[StyleSheet.absoluteFill, fade]}>
+          <Image source={spotlightUrl(scanId, item.id)} style={StyleSheet.absoluteFill} contentFit="fill" accessible={false} onLoad={() => setFound(true)} onError={() => setFound(false)} />
+        </Animated.View>
+      )}
+      {found === false && <View style={[styles.mark, { left: (box.x + box.w / 2) * width - 7, top: (box.y + box.h / 2) * height - 7 }]} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stage: { backgroundColor: stage.background, alignItems: 'center', overflow: 'hidden' },
-  hit: { position: 'absolute', width: TAG, height: TAG, alignItems: 'center', justifyContent: 'center' },
+  photo: { alignSelf: 'center', borderRadius: radius.l, overflow: 'hidden' },
+  hit: { position: 'absolute', width: TAP, height: TAP },
+  fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2.5, borderColor: bright.white, backgroundColor: bright.ink, alignItems: 'center', justifyContent: 'center' },
+  number: { fontSize: 13, lineHeight: 17, color: bright.white },
+  mark: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: bright.white, backgroundColor: bright.ink },
 });

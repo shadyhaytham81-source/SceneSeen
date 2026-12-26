@@ -6,9 +6,5 @@ export * from './brand';
 
 /** Follows the phone's light or dark setting. */
 export function usePalette(): Palette {
-  return palettes[useColorScheme() === 'light' ? 'light' : 'dark'];
-}
-
-export function useIsDark(): boolean {
-  return useColorScheme() !== 'light';
+  return palettes[useColorScheme() === 'dark' ? 'dark' : 'light'];
 }
