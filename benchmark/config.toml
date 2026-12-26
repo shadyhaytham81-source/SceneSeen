@@ -1,0 +1,320 @@
+# What the benchmark compares. To swap a model, add an entry here and put its name in [grid].
+#   use = the class that runs it (@part(...) in namers.py, embedders.py, colours.py, searches.py); the rest are its options.
+# Models from Hugging Face are pinned to one revision, so a run can be repeated: python -m benchmark.fetch
+
+[app]                                   # what the app does today; every other combination is compared with it
+namer = "app"
+embedder = "fashion_siglip"
+colour = "fashion_siglip"
+search = "first_name"
+typing = "brand"
+words = "none"
+
+[grid]                                  # every combination of these is scored
+namers = ["app", "owlv2_crop", "owlv2_crop_half", "fashionpedia", "fashionpedia_half", "app_and_fashionpedia"]
+embedders = ["fashion_siglip", "moda"]
+colours = ["fashion_siglip", "moda"]
+searches = ["first_name", "two_names"]
+typings = ["brand"]
+words = ["none"]
+
+[rivals]                                # judged against this instead of the app's part, because it sees the same input
+fashionpedia = "owlv2_crop"
+fashionpedia_half = "owlv2_crop_half"
+
+# ---------- what is it?
+[namers.app]                            # OWLv2 on the whole photo, as recorded when it was scanned
+use = "recorded"
+
+[namers.owlv2_crop]                     # OWLv2 on the saved crop: the fair rival of the next one, which sees no more
+use = "owlv2"
+slots = ["top", "bottom"]
+otherwise = "app"
+
+[namers.fashionpedia]                   # RF-DETR-Seg-Small trained on Fashionpedia; Apache-2.0, data CC BY 4.0
+use = "rf_detr"
+repo = "resoa/garment-detector-seg"
+files = ["checkpoint_best_ema.pth"]
+revision = "38c0c6bbb27537a76cbbc94a710d8b82fd721b50"
+slots = ["top", "bottom"]
+otherwise = "app"
+
+# The same two, told which half of the body the garment is on. Added 2026-12-25 after seeing the first scores.
+[namers.owlv2_crop_half]
+use = "owlv2"
+slots = ["top", "bottom"]
+otherwise = "app"
+same_half = true
+
+[namers.fashionpedia_half]
+use = "rf_detr"
+repo = "resoa/garment-detector-seg"
+files = ["checkpoint_best_ema.pth"]
+revision = "38c0c6bbb27537a76cbbc94a710d8b82fd721b50"
+slots = ["top", "bottom"]
+otherwise = "app"
+same_half = true
+
+[namers.app_and_fashionpedia]           # the types both agree on; if none, both guesses are kept
+use = "agree"
+of = ["app", "fashionpedia_half"]
+
+# ---------- which products look like it?
+[embedders.fashion_siglip]              # Marqo-FashionSigLIP, Apache-2.0: the app's model and its existing embeddings
+use = "open_clip"
+model = "hf-hub:Marqo/marqo-fashionSigLIP"
+catalogue = "app"
+
+[embedders.moda]                        # FashionSigLIP trained further; MIT, but its training data is only partly named
+use = "open_clip"
+repo = "HopitAI/moda-fashion-distilled"
+files = ["open_clip_config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model", "open_clip_model.safetensors"]
+revision = "1cdaaafd33dd9a5ca45a5f8a4039fa9ac9643c5b"
+
+[embedders.adjusted]                    # the app's vectors, minus what differs between photos of one product; not in the grid
+use = "adjusted"
+of = "fashion_siglip"
+softness = 3.0                          # chosen on catalogue photos made to look like TV, not on ratings
+
+[embedders.half_adjusted]
+use = "adjusted"
+of = "fashion_siglip"
+softness = 3.0
+amount = 0.5
+
+# ---------- what colour is it?
+[colours.fashion_siglip]
+use = "clip"
+embedder = "fashion_siglip"
+
+[colours.moda]
+use = "clip"
+embedder = "moda"
+
+[colours.centre]                        # colour of the middle pixels, the app before 16 December; not in the grid
+use = "centre"
+
+[colours.none]
+use = "none"
+
+# ---------- how are the names used?
+[searches.first_name]
+use = "first_name"
+
+[searches.two_names]
+use = "two_names"
+nearly = 0.5                            # the second name counts if it scores at least half the first
+
+# ---------- what type is each product?
+# share = how much the brand's words count; the rest is what OWLv2 calls the product in its photos, using the same words
+# as in a scan. strength = points a product gains for being certainly of the searched type (looks alone: about 0.4-0.9).
+[typings.brand]                         # the shop's words only, as the app reads them today
+use = "brand"
+
+[typings.brand_fixed]                   # the same, but "T-Shirt" is a T-shirt: the app reads it as "shirt" (found 2026-12-25)
+use = "brand"
+first = ["tshirt"]
+
+[typings.brand_75]
+use = "mixed"
+brand = "brand_fixed"
+share = 0.75
+strength = 0.1
+
+[typings.brand_50]
+use = "mixed"
+brand = "brand_fixed"
+share = 0.5
+strength = 0.1
+
+[typings.brand_25]
+use = "mixed"
+brand = "brand_fixed"
+share = 0.25
+strength = 0.1
+
+[typings.brand_0]
+use = "mixed"
+brand = "brand_fixed"
+share = 0.0
+strength = 0.1
+
+# ---------- which upper-body garment is it? (type_models.py) flat_* is the control for tree_*. Settings chosen before any score.
+[namers.flat_words]
+use = "types"
+tree = false
+by = "words"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.tree_words]
+use = "types"
+tree = true
+by = "words"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.tree_words_split]
+use = "types"
+tree = true
+by = "words"
+stop = "split"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.flat_words_app]
+use = "types"
+tree = false
+by = "words"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+[namers.tree_words_app]
+use = "types"
+tree = true
+by = "words"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+[namers.tree_words_app_split]
+use = "types"
+tree = true
+by = "words"
+stop = "split"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+[namers.flat_photos]
+use = "types"
+tree = false
+by = "photos"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.tree_photos]
+use = "types"
+tree = true
+by = "photos"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.tree_photos_split]
+use = "types"
+tree = true
+by = "photos"
+stop = "split"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.flat_photos_app]
+use = "types"
+tree = false
+by = "photos"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+[namers.tree_photos_app]
+use = "types"
+tree = true
+by = "photos"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+[namers.tree_photos_app_split]
+use = "types"
+tree = true
+by = "photos"
+stop = "split"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+[namers.flat_scans]
+use = "types"
+tree = false
+by = "scans"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.tree_scans]
+use = "types"
+tree = true
+by = "scans"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.tree_scans_split]
+use = "types"
+tree = true
+by = "scans"
+stop = "split"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.0
+
+[namers.flat_scans_app]
+use = "types"
+tree = false
+by = "scans"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+[namers.tree_scans_app]
+use = "types"
+tree = true
+by = "scans"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+[namers.tree_scans_app_split]
+use = "types"
+tree = true
+by = "scans"
+stop = "split"
+embedder = "fashion_siglip"
+otherwise = "app"
+app_share = 0.5
+
+# ---------- does the product's name fit? (words.py)
+[words.none]
+use = "none"
+
+[words.name_label_25]
+use = "product_name"
+embedder = "fashion_siglip"
+against = "label"
+weight = 0.25
+
+[words.name_label_50]
+use = "product_name"
+embedder = "fashion_siglip"
+against = "label"
+weight = 0.5
+
+[words.name_photo_25]
+use = "product_name"
+embedder = "fashion_siglip"
+against = "photo"
+weight = 0.25
+
+[words.name_photo_50]
+use = "product_name"
+embedder = "fashion_siglip"
+against = "photo"
+weight = 0.5
+
